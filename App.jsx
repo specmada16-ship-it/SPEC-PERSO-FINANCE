@@ -1703,7 +1703,7 @@ function RepayModal({ debt, envelopes, bal, fmt, onCancel, onConfirm }) {
   const [envId, setEnvId] = useState(null);
   const a = parseFloat(amount)||0;
   const okAmount = a>0 && a<=debt.left+0.5;
-  const envs = envelopes.filter(e=>(bal[e.id]||0)>0);
+  const envs = envelopes.filter(e=>e.id!=="tresorerie"&&(bal[e.id]||0)>0);
   const okEnv = envId && (bal[envId]||0) >= a;
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(2,3,3,0.96)",zIndex:900,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"0 0 32px"}}>
@@ -1748,6 +1748,51 @@ function RepayModal({ debt, envelopes, bal, fmt, onCancel, onConfirm }) {
   );
 }
 
+
+// ─── ADD DEBT MODAL (dette ajoutée à la main, sans solde insuffisant) ─────────
+// Dépense déjà payée avec de l'argent emprunté : aucun solde d'enveloppe ne bouge, seule la dette est créée.
+function AddDebtModal({ subcats, envelopes, fmt, onCancel, onConfirm }) {
+  const [amount, setAmount] = useState("");
+  const [lender, setLender] = useState("");
+  const [label, setLabel] = useState("");
+  const [subcatId, setSubcatId] = useState("");
+  const a = parseFloat(amount)||0;
+  const ok = a>0 && subcatId;
+  const inp = {width:"100%",boxSizing:"border-box",padding:"11px 14px",borderRadius:12,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:14,marginBottom:14,outline:"none"};
+  const cap = {fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8};
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(2,3,3,0.96)",zIndex:900,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"0 0 32px"}}>
+      <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
+        <div style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:2}}>Ajouter une dette</div>
+        <div style={{fontSize:12,color:T.sub,marginBottom:16}}>Une dépense payée avec de l'argent emprunté. Aucune enveloppe n'est débitée.</div>
+        <div style={cap}>MONTANT EMPRUNTÉ</div>
+        <input value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.]/g,""))} inputMode="decimal" placeholder="0" style={{...inp,fontSize:16,fontWeight:700}}/>
+        <div style={cap}>EMPRUNTÉ À (FACULTATIF)</div>
+        <input value={lender} onChange={e=>setLender(e.target.value)} placeholder="Nom" style={inp}/>
+        <div style={cap}>POUR QUELLE DÉPENSE ?</div>
+        <input value={label} onChange={e=>setLabel(e.target.value)} placeholder="Libellé (facultatif)" style={{...inp,marginBottom:8}}/>
+        <select value={subcatId} onChange={e=>setSubcatId(e.target.value)} style={inp}>
+          <option value="">Choisir la catégorie…</option>
+          {envelopes.map(env=>{
+            const list=subcats.filter(sc=>sc.envelopeId===env.id);
+            if(!list.length) return null;
+            return <optgroup key={env.id} label={env.label}>{list.map(sc=><option key={sc.id} value={sc.id}>{sc.label}</option>)}</optgroup>;
+          })}
+        </select>
+        <div style={{display:"flex",gap:10,paddingBottom:8}}>
+          <button onClick={onCancel}
+            style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
+            Annuler
+          </button>
+          <button disabled={!ok} onClick={()=>onConfirm(Math.round(a*100)/100, lender.trim(), label.trim(), subcatId)}
+            style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:ok?T.accent:T.muted,color:ok?T.accentBtn:T.sub,fontSize:14,fontWeight:800,cursor:ok?"pointer":"not-allowed"}}>
+            Ajouter {a>0?fmt(a):""}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ─── CLOUD SCREEN (connexion + synchro) ───────────────────────────────────────
 function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
@@ -2487,6 +2532,14 @@ export default function App() {
   const totalDebt = debts.reduce((a,d)=>a+d.left, 0);
   const [repayDebt, setRepayDebt] = useState(null);
   const [showAllDebts, setShowAllDebts] = useState(false);
+  const [addDebtOpen, setAddDebtOpen] = useState(false);
+  function addDebt(amount, lender, label, subcatId) {
+    const tx = { id:uid(), date:new Date().toISOString(), type:"expense", amount,
+      label:label||"Dette", note:"Dette ajoutée", subcatId, incomeType:"", recur:"none",
+      baseCovered:0, borrowed:amount, lender };
+    setTxs(t=>[tx,...t]);
+    setAddDebtOpen(false);
+  }
   function repay(amount, envId) {
     const d = repayDebt; if(!d) return;
     const tx = { id:uid(), date:new Date().toISOString(), type:"expense", amount,
@@ -3056,13 +3109,13 @@ export default function App() {
             })()}
 
             {/* Dettes (hors solde total) */}
-            {debts.length>0&&(
+            {(
               <div style={{marginBottom:16}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8}}>
-                  <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5}}>DETTES</div>
-                  <div style={{fontSize:13,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(totalDebt)}</div>
+                  <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5}}>DETTES{debts.length>0&&<span style={{marginLeft:8,fontSize:13,fontWeight:800,color:"#F87171",fontFamily:"monospace",letterSpacing:0}}>{fmt(totalDebt)}</span>}</div>
+                  <button onClick={()=>setAddDebtOpen(true)} style={{background:"none",border:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",padding:0}}>+ Ajouter</button>
                 </div>
-                <div style={{background:T.card,borderRadius:16,overflow:"hidden",border:`1px solid ${T.border}`}}>
+                {debts.length>0&&<div style={{background:T.card,borderRadius:16,overflow:"hidden",border:`1px solid ${T.border}`}}>
                   {(showAllDebts?debts:debts.slice(0,3)).map((d,i,arr)=>{
                     const sc=subcats.find(x=>x.id===d.tx.subcatId);
                     const env=envelopes.find(e=>e.id===sc?.envelopeId);
@@ -3080,7 +3133,7 @@ export default function App() {
                       </div>
                     );
                   })}
-                </div>
+                </div>}
                 {debts.length>3&&<button onClick={()=>setShowAllDebts(v=>!v)} style={{width:"100%",padding:"10px 0",background:"none",border:"none",color:T.accentText,fontSize:13,fontWeight:700,cursor:"pointer"}}>{showAllDebts?"Réduire":`Voir tout (${debts.length}) →`}</button>}
               </div>
             )}
@@ -3727,6 +3780,14 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {addDebtOpen&&<AddDebtModal
+        subcats={subcats}
+        envelopes={envelopes}
+        fmt={fmt}
+        onCancel={()=>setAddDebtOpen(false)}
+        onConfirm={addDebt}
+      />}
 
       {/* ── REPAY MODAL ── */}
       {repayDebt&&<RepayModal
