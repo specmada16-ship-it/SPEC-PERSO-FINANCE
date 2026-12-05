@@ -73,6 +73,7 @@ export function txEffect(tx, ids, subcats, incomeRules) {
     if (ids && !ids.has(k)) return;
     d[k] = (d[k] || 0) + v;
   };
+  if (tx.type === "debt") return d; // dette ancienne : aucun effet sur les enveloppes
   if (tx.type === "income") {
     const sp = incomeSplit(tx, ids, incomeRules);
     if (sp) Object.entries(sp).forEach(([k, p]) => { if (p) add(k, (tx.amount * p) / 100); });

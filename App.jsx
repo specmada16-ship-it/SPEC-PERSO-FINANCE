@@ -1749,44 +1749,38 @@ function RepayModal({ debt, envelopes, bal, fmt, onCancel, onConfirm }) {
 }
 
 
-// ─── ADD DEBT MODAL (dette ajoutée à la main, sans solde insuffisant) ─────────
-// Dépense déjà payée avec de l'argent emprunté : aucun solde d'enveloppe ne bouge, seule la dette est créée.
-function AddDebtModal({ subcats, envelopes, fmt, onCancel, onConfirm }) {
-  const [amount, setAmount] = useState("");
-  const [lender, setLender] = useState("");
-  const [label, setLabel] = useState("");
-  const [subcatId, setSubcatId] = useState("");
+// ─── ADD / EDIT DEBT MODAL (dette ancienne, sans lien avec les enveloppes) ────
+// Dette déjà dépensée avant l'app : aucun solde ne bouge, rien dans l'Historique ni les dépenses.
+function AddDebtModal({ debt, fmt, onCancel, onConfirm }) {
+  const editing = !!debt;
+  const [amount, setAmount] = useState(editing?String(debt.tx.amount):"");
+  const [lender, setLender] = useState(editing?(debt.tx.lender||""):"");
+  const [label, setLabel] = useState(editing?(debt.tx.label||""):"");
   const a = parseFloat(amount)||0;
-  const ok = a>0 && subcatId;
+  const paid = editing?debt.paid:0;
+  const ok = a>0 && a>=paid;
   const inp = {width:"100%",boxSizing:"border-box",padding:"11px 14px",borderRadius:12,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:14,marginBottom:14,outline:"none"};
   const cap = {fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8};
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(2,3,3,0.96)",zIndex:900,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"0 0 32px"}}>
       <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
-        <div style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:2}}>Ajouter une dette</div>
-        <div style={{fontSize:12,color:T.sub,marginBottom:16}}>Une dépense payée avec de l'argent emprunté. Aucune enveloppe n'est débitée.</div>
-        <div style={cap}>MONTANT EMPRUNTÉ</div>
-        <input value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.]/g,""))} inputMode="decimal" placeholder="0" style={{...inp,fontSize:16,fontWeight:700}}/>
-        <div style={cap}>EMPRUNTÉ À (FACULTATIF)</div>
+        <div style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:2}}>{editing?"Corriger la dette":"Ajouter une dette"}</div>
+        <div style={{fontSize:12,color:T.sub,marginBottom:16}}>Une dette déjà dépensée, à rembourser. Aucune enveloppe n'est touchée.</div>
+        <div style={cap}>MONTANT DÛ</div>
+        <input value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.]/g,""))} inputMode="decimal" placeholder="0" style={{...inp,fontSize:16,fontWeight:700,marginBottom:paid>0&&a<paid?6:14,borderColor:ok||!amount?T.border:"#F87171"}}/>
+        {paid>0&&<div style={{fontSize:11,color:T.sub,marginBottom:14}}>Déjà remboursé : {fmt(paid)} — le montant ne peut pas être plus bas.</div>}
+        <div style={cap}>À QUI</div>
         <input value={lender} onChange={e=>setLender(e.target.value)} placeholder="Nom" style={inp}/>
-        <div style={cap}>POUR QUELLE DÉPENSE ?</div>
-        <input value={label} onChange={e=>setLabel(e.target.value)} placeholder="Libellé (facultatif)" style={{...inp,marginBottom:8}}/>
-        <select value={subcatId} onChange={e=>setSubcatId(e.target.value)} style={inp}>
-          <option value="">Choisir la catégorie…</option>
-          {envelopes.map(env=>{
-            const list=subcats.filter(sc=>sc.envelopeId===env.id);
-            if(!list.length) return null;
-            return <optgroup key={env.id} label={env.label}>{list.map(sc=><option key={sc.id} value={sc.id}>{sc.label}</option>)}</optgroup>;
-          })}
-        </select>
+        <div style={cap}>NOTE (FACULTATIF)</div>
+        <input value={label} onChange={e=>setLabel(e.target.value)} placeholder="Ex : avance loyer" style={inp}/>
         <div style={{display:"flex",gap:10,paddingBottom:8}}>
           <button onClick={onCancel}
             style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
             Annuler
           </button>
-          <button disabled={!ok} onClick={()=>onConfirm(Math.round(a*100)/100, lender.trim(), label.trim(), subcatId)}
+          <button disabled={!ok} onClick={()=>onConfirm(Math.round(a*100)/100, lender.trim(), label.trim())}
             style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:ok?T.accent:T.muted,color:ok?T.accentBtn:T.sub,fontSize:14,fontWeight:800,cursor:ok?"pointer":"not-allowed"}}>
-            Ajouter {a>0?fmt(a):""}
+            {editing?"Enregistrer":"Ajouter"} {a>0?fmt(a):""}
           </button>
         </div>
       </div>
@@ -2529,16 +2523,26 @@ export default function App() {
 
   // ── Dettes (déduites des transactions) ──────────────────────────────────────
   const debts = useMemo(()=>debtsOf(txs), [txs]);
+  const realTxs = useMemo(()=>txs.filter(t=>t.type!=="debt"), [txs]);
   const totalDebt = debts.reduce((a,d)=>a+d.left, 0);
   const [repayDebt, setRepayDebt] = useState(null);
   const [showAllDebts, setShowAllDebts] = useState(false);
-  const [addDebtOpen, setAddDebtOpen] = useState(false);
-  function addDebt(amount, lender, label, subcatId) {
-    const tx = { id:uid(), date:new Date().toISOString(), type:"expense", amount,
-      label:label||"Dette", note:"Dette ajoutée", subcatId, incomeType:"", recur:"none",
-      baseCovered:0, borrowed:amount, lender };
+  const [addDebtOpen, setAddDebtOpen] = useState(false); // false | true (ajout) | dette en cours de correction
+  // Dette ancienne : type "debt" → ignorée par les soldes, l'Historique, les graphiques et les dépenses
+  function addDebt(amount, lender, label) {
+    const tx = { id:uid(), date:new Date().toISOString(), type:"debt", amount, borrowed:amount, lender, label,
+      note:"", subcatId:"", incomeType:"", recur:"none" };
     setTxs(t=>[tx,...t]);
     setAddDebtOpen(false);
+  }
+  function editDebt(amount, lender, label) {
+    const id = addDebtOpen&&addDebtOpen.tx&&addDebtOpen.tx.id; if(!id) return;
+    setTxs(t=>t.map(x=>x.id===id?{...x, amount, borrowed:amount, lender, label}:x));
+    setAddDebtOpen(false);
+  }
+  function removeDebt(d) {
+    if(!window.confirm(`Supprimer cette dette${d.paid>0?" et ses remboursements (l'argent revient aux enveloppes)":""} ?`)) return;
+    deleteTx(d.tx.id);
   }
   function repay(amount, envId) {
     const d = repayDebt; if(!d) return;
@@ -2640,7 +2644,7 @@ export default function App() {
   // History filter
   const filteredTxs = useMemo(()=>{
     const now=new Date();
-    return txs.filter(tx=>{
+    return realTxs.filter(tx=>{
       const d=new Date(tx.date);
       if(hType!=="all"&&tx.type!==hType) return false;
       // Specific date range
@@ -2657,7 +2661,7 @@ export default function App() {
       if(hSubcat!=="all"&&tx.type==="expense"&&tx.subcatId!==hSubcat) return false;
       return true;
     });
-  },[txs,hPeriod,hDateFrom,hDateTo,hType,hEnv,hSubcat,subcats]);
+  },[realTxs,hPeriod,hDateFrom,hDateTo,hType,hEnv,hSubcat,subcats]);
 
   const grouped=filteredTxs.reduce((acc,tx)=>{ const d=new Date(tx.date).toDateString(); if(!acc[d]) acc[d]=[]; acc[d].push(tx); return acc; },{});
 
@@ -3023,7 +3027,7 @@ export default function App() {
                   ))}
                 </div>
               </div>
-              <LineChart txs={txs} filter={chartPeriod} offset={chartOffset} onOffsetChange={setCO}/>
+              <LineChart txs={realTxs} filter={chartPeriod} offset={chartOffset} onOffsetChange={setCO}/>
             </div>
 
             {/* Envelopes with progress bars — trésorerie excluded */}
@@ -3123,12 +3127,16 @@ export default function App() {
                       <div key={d.tx.id} style={{display:"flex",alignItems:"center",gap:10,padding:"12px 16px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
                         <div style={{flex:1,minWidth:0}}>
                           <div style={{fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.lender||"Emprunt"}</div>
-                          <div style={{fontSize:11,color:T.sub}}>pour {env?.label||sc?.label||"—"} · {d.tx.label||"dépense"} · {fmtD(d.tx.date)}</div>
+                          <div style={{fontSize:11,color:T.sub}}>{d.tx.type==="debt"?(d.tx.label||"Ancienne dette"):`pour ${env?.label||sc?.label||"—"} · ${d.tx.label||"dépense"} · ${fmtD(d.tx.date)}`}</div>
                         </div>
                         <div style={{textAlign:"right",flexShrink:0}}>
                           <div style={{fontSize:14,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(d.left)}</div>
                           {d.paid>0&&<div style={{fontSize:10,color:T.sub}}>déjà {fmt(d.paid)}</div>}
                         </div>
+                        {d.tx.type==="debt"&&<div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
+                          <button onClick={()=>setAddDebtOpen(d)} aria-label="Corriger" style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:2}}>✏️</button>
+                          <button onClick={()=>removeDebt(d)} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:2}}>🗑</button>
+                        </div>}
                         <button onClick={()=>setRepayDebt(d)} style={{padding:"7px 10px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Rembourser</button>
                       </div>
                     );
@@ -3139,13 +3147,13 @@ export default function App() {
             )}
 
             {/* Recent */}
-            {txs.length>0&&(
+            {realTxs.length>0&&(
               <>
                 <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>RÉCENT</div>
                 <div style={{background:T.card,borderRadius:16,overflow:"hidden",border:`1px solid ${T.border}`,marginBottom:8}}>
-                  {txs.slice(0,3).map((tx,i)=><TxRow key={tx.id} tx={tx} onDelete={deleteTx} subcats={subcats} envelopes={envelopes} incomeRules={incomeRules} last={i===Math.min(2,txs.length-1)}/>)}
+                  {realTxs.slice(0,3).map((tx,i)=><TxRow key={tx.id} tx={tx} onDelete={deleteTx} subcats={subcats} envelopes={envelopes} incomeRules={incomeRules} last={i===Math.min(2,realTxs.length-1)}/>)}
                 </div>
-                {txs.length>3&&<button onClick={()=>setTab("history")} style={{width:"100%",padding:"12px 0",background:"none",border:"none",color:T.accentText,fontSize:14,fontWeight:700,cursor:"pointer"}}>Voir tout →</button>}
+                {realTxs.length>3&&<button onClick={()=>setTab("history")} style={{width:"100%",padding:"12px 0",background:"none",border:"none",color:T.accentText,fontSize:14,fontWeight:700,cursor:"pointer"}}>Voir tout →</button>}
               </>
             )}
           </div>
@@ -3782,11 +3790,11 @@ export default function App() {
       )}
 
       {addDebtOpen&&<AddDebtModal
-        subcats={subcats}
-        envelopes={envelopes}
+        key={addDebtOpen===true?"new":addDebtOpen.tx.id}
+        debt={addDebtOpen===true?null:addDebtOpen}
         fmt={fmt}
         onCancel={()=>setAddDebtOpen(false)}
-        onConfirm={addDebt}
+        onConfirm={addDebtOpen===true?addDebt:editDebt}
       />}
 
       {/* ── REPAY MODAL ── */}
