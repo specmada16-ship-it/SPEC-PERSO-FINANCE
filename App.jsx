@@ -3219,20 +3219,22 @@ export default function App() {
                     const sc=subcats.find(x=>x.id===d.tx.subcatId);
                     const env=envelopes.find(e=>e.id===sc?.envelopeId);
                     return (
-                      <div key={d.tx.id} style={{display:"flex",alignItems:"center",gap:10,padding:"12px 16px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
-                        <div style={{flex:1,minWidth:0}}>
-                          <div style={{fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.lender||"Emprunt"}</div>
-                          <div style={{fontSize:11,color:T.sub}}>{d.tx.type==="debt"?(d.tx.label||"Ancienne dette"):`pour ${env?.label||sc?.label||"—"} · ${d.tx.label||"dépense"} · ${fmtD(d.tx.date)}`}</div>
+                      <div key={d.tx.id} style={{padding:"12px 16px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
+                        <div style={{display:"flex",alignItems:"baseline",gap:10}}>
+                          <div style={{flex:1,minWidth:0,fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.lender||"Emprunt"}</div>
+                          <div style={{fontSize:15,fontWeight:800,color:"#F87171",fontFamily:"monospace",flexShrink:0}}>{fmt(d.left)}</div>
                         </div>
-                        <div style={{textAlign:"right",flexShrink:0}}>
-                          <div style={{fontSize:14,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(d.left)}</div>
-                          {d.paid>0&&<div style={{fontSize:10,color:T.sub}}>déjà {fmt(d.paid)}</div>}
+                        <div style={{display:"flex",alignItems:"center",gap:10,marginTop:6}}>
+                          <div style={{flex:1,minWidth:0}}>
+                            <div style={{fontSize:11,color:T.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.type==="debt"?(d.tx.label||"Ancienne dette"):`pour ${env?.label||sc?.label||"—"} · ${d.tx.label||"dépense"} · ${fmtD(d.tx.date)}`}</div>
+                            {d.paid>0&&<div style={{fontSize:10,color:T.sub,marginTop:2}}>déjà remboursé {fmt(d.paid)}</div>}
+                          </div>
+                          {d.tx.type==="debt"&&<div style={{display:"flex",gap:6,flexShrink:0}}>
+                            <IconBtn kind="edit" label="Corriger" onClick={()=>setAddDebtOpen(d)}/>
+                            <IconBtn kind="delete" label="Supprimer" onClick={()=>removeDebt(d)}/>
+                          </div>}
+                          <button onClick={()=>setRepayDebt(d)} style={{padding:"7px 10px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Rembourser</button>
                         </div>
-                        {d.tx.type==="debt"&&<div style={{display:"flex",gap:6,flexShrink:0}}>
-                          <IconBtn kind="edit" label="Corriger" onClick={()=>setAddDebtOpen(d)}/>
-                          <IconBtn kind="delete" label="Supprimer" onClick={()=>removeDebt(d)}/>
-                        </div>}
-                        <button onClick={()=>setRepayDebt(d)} style={{padding:"7px 10px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Rembourser</button>
                       </div>
                     );
                   })}
