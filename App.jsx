@@ -983,7 +983,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
       {/* Header */}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
         <div>
-          <div style={{fontSize:14,fontWeight:700,color:T.text}}><IcText n="target" size={16}><Glyph v={fund.icon} size={16}/>{fund.label}</IcText></div>
+          <div style={{fontSize:14,fontWeight:700,color:T.text}}><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Glyph v={fund.icon} size={16}/>{fund.label}</span></div>
           {monthsLeft&&pct<100&&<div style={{fontSize:11,color:T.sub,marginTop:2}}>~{monthsLeft} mois restants</div>}
           {isGoalReached&&<div style={{fontSize:11,color:"#5FD34A",marginTop:2,fontWeight:600}}>Objectif atteint</div>}
         </div>
