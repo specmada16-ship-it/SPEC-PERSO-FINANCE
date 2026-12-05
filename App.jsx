@@ -34,10 +34,10 @@ function envTextColor(hexColor) {
 }
 const SEUILS_KEY = "seuils";
 const SEUILS_PRESETS = [
-  { id:"simple",  label:"Vie simple",  desc:"Peu de charges fixes — célibataire, pas de loyer, peu d'abonnements",  emoji:"🌱", alerte:35000,  blocage:15000 },
-  { id:"active",  label:"Vie active",  desc:"Charges moyennes — foyer 2 personnes, loyer, quelques abonnements",     emoji:"⚡", alerte:60000,  blocage:25000 },
-  { id:"chargee", label:"Vie chargée", desc:"Beaucoup de charges — famille, enfants, loyer + abonnements importants", emoji:"🔥", alerte:100000, blocage:50000 },
-  { id:"custom",  label:"Personnalisé", desc:"Définis tes propres seuils selon ta situation",                         emoji:"✏️", alerte:null,   blocage:null  },
+  { id:"simple",  label:"Vie simple",  desc:"Peu de charges fixes — célibataire, pas de loyer, peu d'abonnements",  emoji:"", alerte:35000,  blocage:15000 },
+  { id:"active",  label:"Vie active",  desc:"Charges moyennes — foyer 2 personnes, loyer, quelques abonnements",     emoji:"", alerte:60000,  blocage:25000 },
+  { id:"chargee", label:"Vie chargée", desc:"Beaucoup de charges — famille, enfants, loyer + abonnements importants", emoji:"", alerte:100000, blocage:50000 },
+  { id:"custom",  label:"Personnalisé", desc:"Définis tes propres seuils selon ta situation",                         emoji:"", alerte:null,   blocage:null  },
 ];
 // Runtime SEUILS — overridden per-profile in App component
 let SEUILS = { alerte:60000, blocage:25000 };
@@ -89,9 +89,9 @@ const DEFAULT_SUBCATS = [
   { id:"aide_famille",label:"Aide famille",envelopeId:"donation" },
 ];
 const DEFAULT_INCOME_RULES = {
-  loyer:      { label:"Loyer",        icon:"🏠", color:"#B4FF00", split:{ survie:60,tresorerie:20,operationnel:10,differable:0,donation:10 } },
-  prestation: { label:"Prestation",   icon:"🎙️", color:"#A78BFA", split:{ survie:0,tresorerie:45,operationnel:30,differable:15,donation:10 } },
-  autre:      { label:"Autre revenu", icon:"💵", color:"#F472B6", split:{ survie:0,tresorerie:45,operationnel:30,differable:15,donation:10 } },
+  loyer:      { label:"Loyer",        icon:"home", color:"#B4FF00", split:{ survie:60,tresorerie:20,operationnel:10,differable:0,donation:10 } },
+  prestation: { label:"Prestation",   icon:"mic", color:"#A78BFA", split:{ survie:0,tresorerie:45,operationnel:30,differable:15,donation:10 } },
+  autre:      { label:"Autre revenu", icon:"cash", color:"#F472B6", split:{ survie:0,tresorerie:45,operationnel:30,differable:15,donation:10 } },
 };
 const RECUR_OPTIONS = [
   { id:"none",label:"Aucun" },{ id:"weekly",label:"Chaque semaine" },
@@ -123,6 +123,101 @@ const NAV_ITEMS = [
     </svg>
   )},
 ];
+
+// ─── BIBLIOTHÈQUE D'ICÔNES (remplace tous les emoji) ─────────────────────────
+const ICON_PATHS = {
+  cash:      <><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></>,
+  home:      <><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></>,
+  mic:       <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0"/><path d="M12 18v3"/></>,
+  box:       <><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/></>,
+  music:     <><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></>,
+  camera:    <><path d="M3 8h4l2-3h6l2 3h4v11H3V8z"/><circle cx="12" cy="13" r="3.5"/></>,
+  monitor:   <><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></>,
+  pen:       <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></>,
+  film:      <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></>,
+  phone:     <><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>,
+  wrench:    <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>,
+  bank:      <><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 20h18"/></>,
+  target:    <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2"/><path d="M3 13h18"/></>,
+  globe:     <><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></>,
+  alert:     <><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></>,
+  siren:     <><path d="M7 18v-6a5 5 0 0110 0v6"/><path d="M5 18h14v3H5z"/><path d="M12 2v2M4 6l1.5 1.5M20 6l-1.5 1.5"/></>,
+  cloud:     <path d="M7 18a4.5 4.5 0 010-9 6 6 0 0111.5 1.5A3.8 3.8 0 0118 18H7z"/>,
+  users:     <><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 014.5 6"/></>,
+  key:       <><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></>,
+  lock:      <><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></>,
+  gear:      <><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></>,
+  repeat:    <><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></>,
+  note:      <><path d="M5 3h10l4 4v14H5V3z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></>,
+  card:      <><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></>,
+  check:     <path d="M5 12.5l4.5 4.5L19 7"/>,
+};
+// Anciennes icônes enregistrées sous forme d'emoji (données existantes) → nouvelles icônes
+const LEGACY_ICON = { "💰":"cash","💵":"cash","🏠":"home","🎙":"mic","📦":"box","🎵":"music","📷":"camera","🖥":"monitor","✍":"pen","🎬":"film","📱":"phone","🔧":"wrench","🏦":"bank","🎯":"target","💼":"briefcase","🌐":"globe" };
+const PICKER_ICONS = ["cash","home","mic","box","music","camera","monitor","pen","film","phone","wrench","bank","target","briefcase","globe"];
+function Ic({ n, size=18, color }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color||"currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0,verticalAlign:"middle"}}>
+      {ICON_PATHS[n]||ICON_PATHS.target}
+    </svg>
+  );
+}
+// Icône stockée dans les données : nom d'icône, ou ancien emoji converti
+function Glyph({ v, size=18, color }) {
+  const key = ICON_PATHS[v] ? v : (LEGACY_ICON[String(v||"").replace(/\uFE0F/g,"")]||"target");
+  return <Ic n={key} size={size} color={color}/>;
+}
+// Texte précédé d'une icône
+function IcText({ n, size=16, gap=6, color, children }) {
+  return <span style={{display:"inline-flex",alignItems:"center",gap}}><Ic n={n} size={size} color={color}/>{children}</span>;
+}
+// Petit point de couleur (zones alerte / blocage)
+function Dot({ c, size=9 }) {
+  return <span style={{display:"inline-block",width:size,height:size,borderRadius:"50%",background:c,flexShrink:0,verticalAlign:"middle"}}/>;
+}
+// Retire les emoji d'un texte déjà enregistré (anciennes transactions)
+const noEmoji = (t) => typeof t==="string" ? t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D]/gu,"").replace(/\s{2,}/g," ").trim() : t;
+// Sélecteur d'icône (types de revenu, sinking funds)
+function IconPicker({ value, onChange }) {
+  const cur = ICON_PATHS[value] ? value : (LEGACY_ICON[String(value||"").replace(/\uFE0F/g,"")]||"target");
+  return (
+    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+      {PICKER_ICONS.map(ic=>(
+        <button key={ic} type="button" onClick={()=>onChange(ic)} aria-label={ic}
+          style={{width:36,height:36,borderRadius:9,border:`1.5px solid ${cur===ic?"#B4FF00":T.border}`,background:cur===ic?T.accent+"18":T.bg,color:cur===ic?T.accentText:T.sub,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
+          <Ic n={ic} size={18}/>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── ICÔNES D'ACTION (suppression / modification) — même style fin que la navigation ───
+function IconTrash({ size=18, color="currentColor" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>
+    </svg>
+  );
+}
+function IconEdit({ size=18, color="currentColor" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    </svg>
+  );
+}
+// Petit bouton carré (kind = "edit" | "delete")
+function IconBtn({ kind, onClick, label }) {
+  const danger = kind === "delete";
+  return (
+    <button onClick={onClick} aria-label={label} title={label}
+      style={{width:30,height:30,borderRadius:9,border:`1px solid ${danger?"#F8717150":T.border}`,background:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0,flexShrink:0}}>
+      {danger?<IconTrash size={16} color="#F87171"/>:<IconEdit size={16} color={T.sub}/>}
+    </button>
+  );
+}
 
 let fmt = makeFmt("Ar"); // default, overridden per-profile at runtime
 const fmtD = iso => new Date(iso).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
@@ -171,7 +266,7 @@ function LicenseScreen({ onUnlock }) {
 
         {success ? (
           <>
-            <div style={{fontSize:36,marginBottom:12}}>✅</div>
+            <div style={{marginBottom:12,color:"#5FD34A"}}><Ic n="check" size={44}/></div>
             <div style={{fontSize:18,fontWeight:800,color:T.accentText}}>Accès débloqué !</div>
           </>
         ) : (
@@ -620,7 +715,7 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
       {/* Delete button revealed on swipe */}
       <div style={{position:"absolute",right:0,top:0,bottom:0,width:isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden",transition:swiping?"none":"width .2s ease"}}
         onClick={()=>{ swClose(); onDelete(tx.id); }}>
-        <span style={{fontSize:20}}>🗑</span>
+        <IconTrash size={20} color="#fff"/>
       </div>
       {/* Row content */}
       <div
@@ -629,28 +724,28 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
         <div onClick={()=>{ if(swipeX<0){swClose();return;} setOpen(!open); }}
           style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",cursor:"pointer",borderBottom:(!last||open)?`1px solid ${T.border}`:"none"}}>
           <div style={{width:42,height:42,borderRadius:13,background:isInc?T.isDark?"#061510":T.card2:(env?.bg||T.muted),display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>
-            {isInc?rule?.icon:"💸"}
+            {isInc?<Glyph v={rule?.icon} size={20} color={T.text}/>:<Ic n="cash" size={20} color={T.text}/>}
           </div>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-              {tx.label||(isInc?rule?.label:sc?.label||"Dépense")}
+              {noEmoji(tx.label)||(isInc?rule?.label:sc?.label||"Dépense")}
             </div>
             <div style={{fontSize:12,color:T.sub,display:"flex",gap:6,alignItems:"center"}}>
               {!isInc&&env&&<span style={{color:envTextColor(env.color),fontSize:8}}>●</span>}
               {!isInc&&<span>{sc?.label}</span>}
               <span>{fmtD(tx.date)}</span>
-              {tx.recur&&tx.recur!=="none"&&<span style={{color:T.accentText}}>🔄</span>}
+              {tx.recur&&tx.recur!=="none"&&<span style={{color:T.accentText,display:"inline-flex"}}><Ic n="repeat" size={13}/></span>}
             </div>
           </div>
           <div style={{fontSize:15,fontWeight:800,color:isInc?T.accentText:"#F87171",flexShrink:0,fontFamily:"monospace"}}>{isInc?"+":"−"}{fmt(tx.amount)}</div>
         </div>
         {open&&(
           <div style={{background:T.card2,padding:"10px 16px",borderBottom:`1px solid ${T.border}`}}>
-            {tx.note&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>📝 {tx.note}</div>}
-            {tx.fallbackCovered>0&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>↪ {fmt(tx.fallbackCovered)} payés par {envelopes.find(e=>e.id===tx.fallbackEnvId)?.label||"une autre enveloppe"}</div>}
-            {tx.borrowed>0&&<div style={{fontSize:12,color:"#F87171",marginBottom:6}}>💳 {fmt(tx.borrowed)} empruntés{tx.lender?` à ${tx.lender}`:""}</div>}
+            {tx.note&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}><IcText n="note" size={13}>{tx.note}</IcText></div>}
+            {tx.fallbackCovered>0&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>→ {fmt(tx.fallbackCovered)} payés par {envelopes.find(e=>e.id===tx.fallbackEnvId)?.label||"une autre enveloppe"}</div>}
+            {tx.borrowed>0&&<div style={{fontSize:12,color:"#F87171",marginBottom:6}}><IcText n="card" size={13}>{fmt(tx.borrowed)} empruntés{tx.lender?` à ${tx.lender}`:""}</IcText></div>}
             {isInc&&rule&&<div style={{fontSize:12,marginBottom:6}}>{Object.entries(rule.split).filter(([,p])=>p>0).map(([k,p])=>{ const e=envelopes.find(x=>x.id===k); return <span key={k} style={{marginRight:8,color:e?.color}}>{e?.label} {fmt(tx.amount*p/100)}</span>; })}</div>}
-            {tx.recur&&tx.recur!=="none"&&<div style={{fontSize:12,color:T.accentText,marginBottom:6}}>🔄 {RECUR_OPTIONS.find(r=>r.id===tx.recur)?.label}</div>}
+            {tx.recur&&tx.recur!=="none"&&<div style={{fontSize:12,color:T.accentText,marginBottom:6}}><IcText n="repeat" size={13}>{RECUR_OPTIONS.find(r=>r.id===tx.recur)?.label}</IcText></div>}
           </div>
         )}
       </div>
@@ -675,7 +770,7 @@ function RecurRow({ re, subcats, envelopes, onPay, onToggle, onDelete }) {
     <div style={{position:"relative",overflow:"hidden",borderRadius:14,marginBottom:10}}>
       <div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:"0 14px 14px 0",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}}
         onClick={()=>{ sw.close(); onDelete(re.id); }}>
-        <span style={{fontSize:20}}>🗑</span>
+        <IconTrash size={20} color="#fff"/>
       </div>
       <div onTouchStart={sw.onTouchStart} onTouchMove={sw.onTouchMove} onTouchEnd={sw.onTouchEnd} onMouseDown={sw.onMouseDown} onClickCapture={sw.onClickCapture}
         onClick={()=>{ if(sw.isOpen) sw.close(); }}
@@ -699,7 +794,7 @@ function RecurRow({ re, subcats, envelopes, onPay, onToggle, onDelete }) {
         </div>
         <div style={{display:"flex",gap:6}}>
           <button onClick={handlePay} disabled={!re.active||paid} style={{flex:1,padding:"8px 0",borderRadius:10,border:"none",background:paid?"#34D399":re.active?T.accent:T.muted,color:paid?"#020303":re.active?T.accentBtn:T.sub,fontSize:12,fontWeight:700,cursor:re.active?"pointer":"default",transition:"all .2s"}}>
-            {paid?"✅ Payé !":"✓ Payer maintenant"}
+            {paid?"Payé !":"Payer maintenant"}
           </button>
           <button onClick={()=>onToggle(re.id)} style={{padding:"8px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:re.active?"#FBBF24":T.sub,fontSize:11,fontWeight:600,cursor:"pointer"}}>
             {re.active?"Pause":"Activer"}
@@ -733,7 +828,7 @@ function EnvRow({ env, isLast, editingColor, editingEnv, editingLabel, setEC, se
   }
   return (
     <div style={{position:"relative",overflow:"hidden"}}>
-      {canDelete&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><span style={{fontSize:20}}>🗑</span></div>}
+      {canDelete&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><IconTrash size={20} color="#fff"/></div>}
       <div onTouchStart={canDelete?sw.onTouchStart:undefined} onTouchMove={canDelete?sw.onTouchMove:undefined} onTouchEnd={canDelete?sw.onTouchEnd:undefined} onMouseDown={canDelete?sw.onMouseDown:undefined} onClickCapture={canDelete?sw.onClickCapture:undefined}
         style={{transform:`translateX(${sw.swipeX}px)`,transition:sw.swiping?"none":"transform .2s ease",background:T.card,position:"relative",zIndex:1}}>
         <div style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",borderBottom:(isLast&&editingColor!==env.id)?undefined:`1px solid ${T.border}`}}>
@@ -746,7 +841,7 @@ function EnvRow({ env, isLast, editingColor, editingEnv, editingLabel, setEC, se
               <div style={{fontSize:10,color:T.sub,marginTop:1}}>{env.system?"Non modifiable — rôle réservé":"Tap sur le point pour changer la couleur"}</div>
             </div>
           )}
-          {env.system&&<span style={{fontSize:11,color:T.sub,padding:"0 4px",fontWeight:600}}>🔒</span>}
+          {env.system&&<span style={{fontSize:11,color:T.sub,padding:"0 4px",fontWeight:600}}><Ic n="lock" size={12}/></span>}
         </div>
         {editingColor===env.id&&(
           <div style={{padding:"10px 16px 14px",background:T.bg,borderBottom:`1px solid ${T.border}`}}>
@@ -772,7 +867,7 @@ function SubcatRow({ sc, env, subcats, setSub, editingSubcat, setESC, editingSub
   function doDelete() { setSub(subcats.filter(x=>x.id!==sc.id)); }
   return (
     <div style={{position:"relative",overflow:"hidden"}}>
-      <div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><span style={{fontSize:20}}>🗑</span></div>
+      <div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><IconTrash size={20} color="#fff"/></div>
       <div onTouchStart={sw.onTouchStart} onTouchMove={sw.onTouchMove} onTouchEnd={sw.onTouchEnd} onMouseDown={sw.onMouseDown} onClickCapture={sw.onClickCapture}
         style={{transform:`translateX(${sw.swipeX}px)`,transition:sw.swiping?"none":"transform .2s ease",background:T.card,position:"relative",zIndex:1}}>
         <div style={{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",borderBottom:isLast?undefined:`1px solid ${T.border}`}}>
@@ -794,11 +889,11 @@ function IRRow({ k, r, incomeRules, setIR, editingIR, setEIR, editingIRLabel, se
   function doDelete() { setIR(rules=>{ const n={...rules}; delete n[k]; return n; }); }
   return (
     <div style={{position:"relative",overflow:"hidden",marginBottom:16,borderRadius:8}}>
-      {canDelete&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:sw.isOpen?"0 8px 8px 0":0,overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><span style={{fontSize:20}}>🗑</span></div>}
+      {canDelete&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:sw.isOpen?"0 8px 8px 0":0,overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><IconTrash size={20} color="#fff"/></div>}
       <div onTouchStart={canDelete?sw.onTouchStart:undefined} onTouchMove={canDelete?sw.onTouchMove:undefined} onTouchEnd={canDelete?sw.onTouchEnd:undefined} onMouseDown={canDelete?sw.onMouseDown:undefined} onClickCapture={canDelete?sw.onClickCapture:undefined}
         style={{transform:`translateX(${sw.swipeX}px)`,transition:sw.swiping?"none":"transform .2s ease",position:"relative",zIndex:1}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-          <span style={{fontSize:18}}>{r.icon}</span>
+          <Glyph v={r.icon} size={18} color={T.text}/>
           {editingIR===k?(
             <input value={editingIRLabel} onChange={e=>setEIRL(e.target.value)} onBlur={()=>{if(editingIRLabel.trim())setIR(rules=>({...rules,[k]:{...rules[k],label:editingIRLabel.trim()}}));setEIR(null);}} onKeyDown={e=>{if(e.key==="Enter")e.target.blur();}} autoFocus style={{flex:1,padding:"3px 6px",borderRadius:6,border:`1px solid ${r.color}60`,background:T.bg,color:T.text,fontSize:14,fontWeight:700,outline:"none"}}/>
           ):(
@@ -833,7 +928,7 @@ function SplitEditor({ ruleKey, rule, envelopes, setIncomeRules }) {
   return (
     <div style={{background:T.card,borderRadius:12,padding:"12px 14px",border:`1px solid ${T.border}`,marginBottom:8}}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-        <span>{rule.icon}</span>
+        <Glyph v={rule.icon} size={16}/>
         <span style={{fontSize:13,fontWeight:700,color:rule.color}}>{rule.label}</span>
         <span style={{marginLeft:"auto",fontSize:12,fontWeight:700,color:valid?"#34D399":"#F87171"}}>{Math.round(total)}% / 100%</span>
       </div>
@@ -847,7 +942,7 @@ function SplitEditor({ ruleKey, rule, envelopes, setIncomeRules }) {
         </div>
       ))}
       <button onClick={apply} disabled={!valid||applied} style={{width:"100%",padding:"8px 0",borderRadius:10,border:"none",background:applied?"#34D399":valid?T.accent:T.muted,color:applied?"#020303":valid?T.accentBtn:T.sub,fontSize:13,fontWeight:700,cursor:valid?"pointer":"not-allowed",marginTop:4,transition:"all .2s"}}>
-        {applied?"✅ Répartition sauvée !":valid?"✓ Appliquer":"Total doit être 100%"}
+        {applied?"Répartition sauvée !":valid?"✓ Appliquer":"Total doit être 100%"}
       </button>
     </div>
   );
@@ -878,7 +973,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
       {/* Delete bg */}
       <div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:sw.isOpen?"0 14px 14px 0":0,overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}}
         onClick={()=>{ sw.close(); onDelete(fund.id); }}>
-        <span style={{fontSize:20}}>🗑</span>
+        <IconTrash size={20} color="#fff"/>
       </div>
       {/* Card content */}
       <div onTouchStart={sw.onTouchStart} onTouchMove={sw.onTouchMove} onTouchEnd={sw.onTouchEnd} onMouseDown={sw.onMouseDown} onClickCapture={sw.onClickCapture}
@@ -888,9 +983,9 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
       {/* Header */}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
         <div>
-          <div style={{fontSize:14,fontWeight:700,color:T.text}}>{fund.icon} {fund.label}</div>
+          <div style={{fontSize:14,fontWeight:700,color:T.text}}><IcText n="target" size={16}><Glyph v={fund.icon} size={16}/>{fund.label}</IcText></div>
           {monthsLeft&&pct<100&&<div style={{fontSize:11,color:T.sub,marginTop:2}}>~{monthsLeft} mois restants</div>}
-          {isGoalReached&&<div style={{fontSize:11,color:"#5FD34A",marginTop:2,fontWeight:600}}>Objectif atteint 🎉</div>}
+          {isGoalReached&&<div style={{fontSize:11,color:"#5FD34A",marginTop:2,fontWeight:600}}>Objectif atteint</div>}
         </div>
       </div>
 
@@ -902,7 +997,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
       <div style={{height:6,background:T.muted,borderRadius:4,marginBottom:4,overflow:"hidden"}}>
         <div style={{height:"100%",width:pct+"%",background:pct>=100?"#5FD34A":"#B4FF00",borderRadius:4,transition:"width .4s"}}/>
       </div>
-      <div style={{fontSize:11,color:T.sub,marginBottom:10}}>{pct}% atteint{pct>=100?" ✅":""}</div>
+      <div style={{fontSize:11,color:T.sub,marginBottom:10}}>{pct}% atteint{""}</div>
 
       {/* Versement (seulement si pas encore atteint) */}
       {pct<100&&(
@@ -915,7 +1010,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
             <button onClick={()=>{ if(!canAdd)return; onAdd(fund.id,inputAmt); setAddAmt(""); setAddFeedback(true); setTimeout(()=>setAddFeedback(false),1500); }}
               disabled={!canAdd}
               style={{padding:"7px 14px",borderRadius:9,border:"none",background:addFeedback?"#34D399":canAdd?T.accent:T.muted,color:addFeedback?"#020303":canAdd?T.accentBtn:T.sub,fontSize:12,fontWeight:700,cursor:canAdd?"pointer":"not-allowed",transition:"all .2s",minWidth:40}}>
-              {addFeedback?"✅":"+"}
+              {addFeedback?"✓":"+"}
             </button>
           </div>
           {errMsg&&<div style={{fontSize:11,color:"#F87171",marginBottom:6}}>{errMsg}</div>}
@@ -925,7 +1020,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
       {/* Bouton Utiliser */}
       <button onClick={()=>{ setUseAmt(String(fund.current)); setUseLabel(fund.label); setUseModal(true); }}
         style={{width:"100%",marginTop:pct<100?8:0,padding:"9px 0",borderRadius:10,border:`1px solid ${isGoalReached?T.green:T.border}`,background:isGoalReached?T.card2:"none",color:isGoalReached?T.green:T.sub,fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .2s"}}>
-        {isGoalReached ? "🎯 Utiliser ce fond" : "Utiliser partiellement"}
+        {isGoalReached ? "Utiliser ce fond" : "Utiliser partiellement"}
       </button>
 
       {/* Modal Utiliser */}
@@ -934,7 +1029,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
           <div style={{width:"100%",maxWidth:430,background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
 
             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
-              <span style={{fontSize:22}}>{fund.icon}</span>
+              <Glyph v={fund.icon} size={22}/>
               <div>
                 <div style={{fontSize:16,fontWeight:800,color:T.text}}>Utiliser — {fund.label}</div>
                 <div style={{fontSize:12,color:T.sub}}>Disponible dans ce fond : {fmt(fund.current)}</div>
@@ -992,7 +1087,7 @@ const LANGS = { fr:"Français", en:"English" };
 const I18N = {
   fr: {
     config:"Configuration",
-    welcome:"Bienvenue 👋",
+    welcome:"Bienvenue",
     welcomeSub:"Configurons ton espace de gestion financière personnelle.",
     createNew:"Créer un nouveau profil",
     createNewSub:"Configure ton profil en quelques étapes.",
@@ -1004,23 +1099,23 @@ const I18N = {
     name:"Comment t'appelles-tu ?",
     nameSub:"Ce nom identifiera ton profil de gestion.",
     namePh:"Ex : Spec, Toky, Marie, Foyer…",
-    nameEx:"💡 Si tu gères les finances de ton foyer, tu peux mettre \"Foyer\" ou ton prénom.",
+    nameEx:"Si tu gères les finances de ton foyer, tu peux mettre \"Foyer\" ou ton prénom.",
     currency:"Ta devise",
     currencySub:"Toutes tes transactions seront affichées dans cette devise.",
-    currencyEx:"💡 Si tu es à Madagascar, choisis Ariary. À Dakar ou Abidjan, choisis XOF.",
+    currencyEx:"Si tu es à Madagascar, choisis Ariary. À Dakar ou Abidjan, choisis XOF.",
     envelopes:"Tes enveloppes",
     envelopesSub:"La Trésorerie est toujours incluse — c'est ta réserve intouchable.",
-    envelopesEx:"💡 Une enveloppe = une grande catégorie de ta vie. Ex : Survie (nourriture, loyer), Opérationnel (travail), Différable (loisirs), Donation (dîme, aider les autres).",
+    envelopesEx:"Une enveloppe = une grande catégorie de ta vie. Ex : Survie (nourriture, loyer), Opérationnel (travail), Différable (loisirs), Donation (dîme, aider les autres).",
     envelopesAdd:"Nouvelle enveloppe…",
     subcats:"Tes sous-catégories",
     subcatsSub:"Détaille chaque enveloppe selon tes dépenses réelles.",
-    subcatsEx:"💡 Ex : dans Survie → Repas, Transport, Eau, Électricité. Dans Opérationnel → Data, Déplacements clients.",
+    subcatsEx:"Ex : dans Survie → Repas, Transport, Eau, Électricité. Dans Opérationnel → Data, Déplacements clients.",
     subcatsAdd:"Ajouter…",
     revenues:"Tes types de revenus",
     revenuesSub:"Comment répartir chaque revenu entre tes enveloppes ? Total = 100%.",
-    revenuesEx:"💡 Ex : ton loyer reçu va 60% en Survie, 30% en Trésorerie, 10% en Opérationnel. Une prestation va 50% en Trésorerie.",
+    revenuesEx:"Ex : ton loyer reçu va 60% en Survie, 30% en Trésorerie, 10% en Opérationnel. Une prestation va 50% en Trésorerie.",
     revenuesAdd:"+ Ajouter un type de revenu",
-    back:"← Retour", next:"Continuer →", go:"C'est parti 🚀",
+    back:"← Retour", next:"Continuer →", go:"C'est parti",
     system_label:"SYSTÈME", tresorerie:"Trésorerie",
     cancel:"Annuler", save:"Enregistrer",
     profileSettings:"Paramètres du profil",
@@ -1028,7 +1123,7 @@ const I18N = {
   },
   en: {
     config:"Setup",
-    welcome:"Welcome 👋",
+    welcome:"Welcome",
     welcomeSub:"Let's set up your personal finance space.",
     createNew:"Create a new profile",
     createNewSub:"Configure your profile in a few steps.",
@@ -1040,23 +1135,23 @@ const I18N = {
     name:"What's your name?",
     nameSub:"This name will identify your profile.",
     namePh:"E.g.: Alex, Marie, Household…",
-    nameEx:"💡 If you manage your household finances, you can use \"Household\" or your first name.",
+    nameEx:"If you manage your household finances, you can use \"Household\" or your first name.",
     currency:"Your currency",
     currencySub:"All your transactions will be displayed in this currency.",
-    currencyEx:"💡 Choose the currency you use daily for your income and expenses.",
+    currencyEx:"Choose the currency you use daily for your income and expenses.",
     envelopes:"Your envelopes",
     envelopesSub:"The Treasury is always included — it's your untouchable reserve.",
-    envelopesEx:"💡 An envelope = a major life category. E.g.: Survival (food, rent), Operations (work), Deferrable (leisure).",
+    envelopesEx:"An envelope = a major life category. E.g.: Survival (food, rent), Operations (work), Deferrable (leisure).",
     envelopesAdd:"New envelope…",
     subcats:"Your subcategories",
     subcatsSub:"Break down each envelope by your real expenses.",
-    subcatsEx:"💡 E.g.: under Survival → Meals, Transport, Water, Electricity. Under Operations → Data, Client travel.",
+    subcatsEx:"E.g.: under Survival → Meals, Transport, Water, Electricity. Under Operations → Data, Client travel.",
     subcatsAdd:"Add…",
     revenues:"Your income types",
     revenuesSub:"How to split each income across your envelopes? Total = 100%.",
-    revenuesEx:"💡 E.g.: regular rent income goes 60% to Survival, 30% to Treasury, 10% to Operations.",
+    revenuesEx:"E.g.: regular rent income goes 60% to Survival, 30% to Treasury, 10% to Operations.",
     revenuesAdd:"+ Add income type",
-    back:"← Back", next:"Continue →", go:"Let's go 🚀",
+    back:"← Back", next:"Continue →", go:"Let's go",
     system_label:"SYSTEM", tresorerie:"Treasury",
     cancel:"Cancel", save:"Save",
     profileSettings:"Profile settings",
@@ -1104,9 +1199,9 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
   const allEnvIds = () => ["tresorerie",...envs.map(e=>e.id)];
   const makeDefaultSplit = () => Object.fromEntries(allEnvIds().map(id=>[id,0]));
   const [rules, setRules] = useState([
-    { key:"revenu1", label:"Revenu régulier", icon:"🏠", color:"#B4FF00",
+    { key:"revenu1", label:"Revenu régulier", icon:"home", color:"#B4FF00",
       split:{ tresorerie:20, survie:60, operationnel:10, differable:0, donation:10 } },
-    { key:"revenu2", label:"Revenu variable",  icon:"💼", color:"#A78BFA",
+    { key:"revenu2", label:"Revenu variable",  icon:"briefcase", color:"#A78BFA",
       split:{ tresorerie:45, survie:0,  operationnel:30, differable:15, donation:10 } },
   ]);
 
@@ -1228,7 +1323,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
               {onCloud&&(
                 <button onClick={onCloud}
                   style={{width:"100%",marginTop:12,padding:"16px 20px",borderRadius:14,border:`1px solid ${T.border}`,background:T.card,cursor:"pointer",textAlign:"left"}}>
-                  <div style={{fontSize:14,fontWeight:700,color:"#E8FFD4",marginBottom:3}}>☁ Me connecter à mon compte</div>
+                  <div style={{fontSize:14,fontWeight:700,color:"#E8FFD4",marginBottom:3}}><IcText n="cloud" size={16}>Me connecter à mon compte</IcText></div>
                   <div style={{fontSize:12,color:"#3A6040"}}>Retrouve tes profils sauvegardés en ligne sur cet appareil.</div>
                 </button>
               )}
@@ -1286,7 +1381,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                   <div style={{width:12,height:12,borderRadius:"50%",background:e.color,flexShrink:0}}/>
                   <input value={e.label} onChange={ev=>setEnvs(p=>p.map((x,j)=>j===i?{...x,label:ev.target.value}:x))}
                     style={{...inp,flex:1,padding:"10px 12px",fontSize:14}}/>
-                  <button onClick={()=>setEnvs(p=>p.filter((_,j)=>j!==i))} style={{background:T.isDark?"#1A0808":"#FEE2E2",border:"none",color:"#F87171",borderRadius:8,width:34,height:34,cursor:"pointer",fontSize:16,flexShrink:0}}>×</button>
+                  <button onClick={()=>setEnvs(p=>p.filter((_,j)=>j!==i))} style={{background:T.isDark?"#1A0808":"#FEE2E2",border:"none",color:"#F87171",borderRadius:8,width:34,height:34,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,flexShrink:0}}><IconTrash size={17} color="#F87171"/></button>
                 </div>
               ))}
               <div style={{display:"flex",gap:8,marginTop:8,alignItems:"center"}}>
@@ -1350,11 +1445,11 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                 return (
                   <div key={r.key} style={{background:T.card,borderRadius:14,padding:"14px",border:`1.5px solid ${valid?"#B4FF0040":"#122416"}`,marginBottom:12}}>
                     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
-                      <span style={{fontSize:20}}>{r.icon}</span>
+                      <Glyph v={r.icon} size={20}/>
                       <input value={r.label} onChange={e=>setRules(p=>p.map((x,i)=>i===ri?{...x,label:e.target.value}:x))}
                         style={{...inp,flex:1,padding:"6px 10px",fontSize:14,fontWeight:700}}/>
                       <span style={{fontSize:11,fontWeight:700,color:valid?"#34D399":"#F87171",flexShrink:0}}>{Math.round(total)}%</span>
-                      {rules.length>1&&<button onClick={()=>setRules(p=>p.filter((_,i)=>i!==ri))} style={{background:"none",border:"none",color:"#F87171",cursor:"pointer",fontSize:16,flexShrink:0}}>×</button>}
+                      {rules.length>1&&<button onClick={()=>setRules(p=>p.filter((_,i)=>i!==ri))} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",flexShrink:0}}><IconTrash size={17} color="#F87171"/></button>}
                     </div>
                     {allE.map(e=>(
                       <div key={e.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
@@ -1369,7 +1464,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                   </div>
                 );
               })}
-              <button onClick={()=>setRules(p=>[...p,{key:uid(),label:"Nouveau revenu",icon:"💰",color:"#F472B6",split:makeDefaultSplit()}])}
+              <button onClick={()=>setRules(p=>[...p,{key:uid(),label:"Nouveau revenu",icon:"cash",color:"#F472B6",split:makeDefaultSplit()}])}
                 style={{width:"100%",padding:"11px 0",borderRadius:12,border:`1px solid ${T.border}`,background:T.card,color:"#3A6040",fontSize:13,fontWeight:700,cursor:"pointer",marginBottom:4}}>
                 {t.revenuesAdd}
               </button>
@@ -1470,7 +1565,7 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
   return (
     <div style={{position:"fixed",inset:0,background:T.bg,zIndex:400,display:"flex",flexDirection:"column",maxWidth:430,margin:"0 auto"}}>
       <div style={{padding:"52px 20px 20px",borderBottom:`1px solid ${T.border}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontSize:18,fontWeight:800,color:T.text}}>⚙ {profileName}</div>
+        <div style={{fontSize:18,fontWeight:800,color:T.text}}><IcText n="gear" size={18} gap={8}>{profileName}</IcText></div>
         <button onClick={onClose} style={{background:"none",border:"none",color:T.sub,fontSize:24,cursor:"pointer"}}>×</button>
       </div>
       <div style={{flex:1,overflowY:"auto",padding:"20px"}}>
@@ -1478,7 +1573,7 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
         {/* THÈME */}
         <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:10}}>APPARENCE</div>
         <div style={{display:"flex",gap:8,marginBottom:24}}>
-          {[{id:true,label:"🌑 Sombre",desc:"Mode nuit"},{id:false,label:"☀️ Clair",desc:"Mode jour"}].map(opt=>{
+          {[{id:true,label:"Sombre",desc:"Mode nuit"},{id:false,label:"Clair",desc:"Mode jour"}].map(opt=>{
             const active = T.isDark===opt.id;
             return (
               <button key={String(opt.id)} onClick={()=>{ if(ps_pid===pid) onToggleTheme(); }}
@@ -1494,7 +1589,7 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
         <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:10}}>COUSSIN DE SÉCURITÉ TRÉSORERIE</div>
         <div style={{background:T.card2,borderRadius:12,padding:"14px",border:`1px solid ${T.border}`,marginBottom:20}}>
           <div style={{fontSize:12,color:T.sub,marginBottom:10,lineHeight:1.5}}>
-            Le bouton 🚨 Urgence est bloqué tant que la Trésorerie est en dessous de ce montant.
+            Le bouton Urgence est bloqué tant que la Trésorerie est en dessous de ce montant.
           </div>
           <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:10}}>
             <input type="number"
@@ -1518,35 +1613,35 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
               <button key={preset.id} onClick={()=>savePreset(preset)}
                 style={{padding:"12px 14px",borderRadius:12,border:`1.5px solid ${active?T.chipBg:T.border}`,background:active?T.card2:T.card,cursor:"pointer",textAlign:"left"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-                  <span style={{fontSize:13,fontWeight:700,color:active?T.accentText:T.text}}>{preset.emoji} {preset.label}</span>
+                  <span style={{fontSize:13,fontWeight:700,color:active?T.accentText:T.text}}>{preset.label}</span>
                   {active&&<span style={{color:T.accentText,fontSize:12}}>✓</span>}
                 </div>
                 <div style={{fontSize:11,color:"#3A6040",marginBottom:6}}>{preset.desc}</div>
                 <div style={{display:"flex",gap:12}}>
-                  <span style={{fontSize:11,color:"#FBBF24"}}>🟡 {new Intl.NumberFormat("fr-FR").format(preset.alerte)}</span>
-                  <span style={{fontSize:11,color:"#F87171"}}>🔴 {new Intl.NumberFormat("fr-FR").format(preset.blocage)}</span>
+                  <span style={{fontSize:11,color:"#FBBF24"}}><Dot c="#FBBF24"/> {new Intl.NumberFormat("fr-FR").format(preset.alerte)}</span>
+                  <span style={{fontSize:11,color:"#F87171"}}><Dot c="#F87171"/> {new Intl.NumberFormat("fr-FR").format(preset.blocage)}</span>
                 </div>
               </button>
             );
           })}
           {/* Personnalisé */}
           <div style={{padding:"12px 14px",borderRadius:12,border:`1.5px solid ${cur_seuils.presetId==="custom"?T.accent:T.border}`,background:cur_seuils.presetId==="custom"?T.card2:T.card}}>
-            <div style={{fontSize:13,fontWeight:700,color:cur_seuils.presetId==="custom"?T.accentText:T.text,marginBottom:10}}>✏️ Personnalisé</div>
+            <div style={{fontSize:13,fontWeight:700,color:cur_seuils.presetId==="custom"?T.accentText:T.text,marginBottom:10}}>Personnalisé</div>
             <div style={{display:"flex",gap:8,marginBottom:10}}>
               <div style={{flex:1}}>
-                <div style={{fontSize:10,color:"#FBBF24",fontWeight:700,marginBottom:4}}>🟡 ALERTE</div>
+                <div style={{fontSize:10,color:"#FBBF24",fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>ALERTE</IcText></div>
                 <input type="number" value={custA} onChange={e=>setCustA(e.target.value)}
                   style={{width:"100%",padding:"8px 10px",borderRadius:8,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:13,outline:"none"}}/>
               </div>
               <div style={{flex:1}}>
-                <div style={{fontSize:10,color:"#F87171",fontWeight:700,marginBottom:4}}>🔴 BLOCAGE</div>
+                <div style={{fontSize:10,color:"#F87171",fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>BLOCAGE</IcText></div>
                 <input type="number" value={custB} onChange={e=>setCustB(e.target.value)}
                   style={{width:"100%",padding:"8px 10px",borderRadius:8,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:13,outline:"none"}}/>
               </div>
             </div>
             <button onClick={saveCustom}
               style={{width:"100%",padding:"9px 0",borderRadius:8,border:"none",background:seuilsApplied?"#34D399":T.accent,color:seuilsApplied?"#020303":T.accentBtn,fontSize:13,fontWeight:800,cursor:"pointer",transition:"all .2s"}}>
-              {seuilsApplied?"✅ Seuils mis à jour !":"Appliquer"}
+              {seuilsApplied?"Seuils mis à jour !":"Appliquer"}
             </button>
           </div>
         </div>
@@ -1631,7 +1726,7 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
       <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
 
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
-          <span style={{fontSize:22}}>⚠️</span>
+          <span style={{color:"#F87171",display:"inline-flex"}}><Ic n="alert" size={24}/></span>
           <div>
             <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}>Solde insuffisant</div>
             <div style={{fontSize:12,color:T.sub}}>{envLabel} — {fmt(Math.max(0,currentBal))} disponible</div>
@@ -1904,7 +1999,7 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
     <div style={{position:"fixed",inset:0,background:T.bg,zIndex:1500,overflowY:"auto",fontFamily:"'Space Grotesk','Inter',-apple-system,sans-serif"}}>
       <div style={{maxWidth:430,margin:"0 auto",padding:"56px 24px 40px"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-          <div style={{fontSize:24,fontWeight:800,color:T.text}}>☁ Sauvegarde en ligne</div>
+          <div style={{fontSize:24,fontWeight:800,color:T.text}}><IcText n="cloud" size={22} gap={8}>Sauvegarde en ligne</IcText></div>
           <button onClick={onClose} style={{background:"none",border:"none",color:T.sub,fontSize:26,cursor:"pointer"}}>×</button>
         </div>
 
@@ -1928,7 +2023,7 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
 
             {/* ── Partager un profil ── */}
             <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:14,padding:16,marginTop:6,marginBottom:16}}>
-              <div style={{fontSize:14,fontWeight:800,color:T.text,marginBottom:4}}>👥 Partager un profil</div>
+              <div style={{fontSize:14,fontWeight:800,color:T.text,marginBottom:4}}><IcText n="users" size={16}>Partager un profil</IcText></div>
               <div style={{fontSize:12,color:T.sub,lineHeight:1.6,marginBottom:12}}>
                 La personne ne verra que ce profil, jamais les autres. Elle crée son propre compte, puis saisit le code.
               </div>
@@ -1967,7 +2062,7 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
 
             {/* ── Rejoindre un profil partagé ── */}
             <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:14,padding:16,marginBottom:16}}>
-              <div style={{fontSize:14,fontWeight:800,color:T.text,marginBottom:4}}>🔑 Rejoindre un profil partagé</div>
+              <div style={{fontSize:14,fontWeight:800,color:T.text,marginBottom:4}}><IcText n="key" size={16}>Rejoindre un profil partagé</IcText></div>
               <div style={{fontSize:12,color:T.sub,lineHeight:1.6,marginBottom:12}}>
                 Saisis le code reçu : le profil s'ajoute à tes profils. Pour le quitter plus tard : Profils → ×.
               </div>
@@ -2169,13 +2264,13 @@ export default function App() {
 
   // New sinking fund form
   const [sfLabel,setSFL]       = useState("");
-  const [sfIcon,setSFI]        = useState("🎯");
+  const [sfIcon,setSFI]        = useState("target");
   const [sfGoal,setSFG]        = useState("");
   const [sfMonthly,setSFM]     = useState("");
 
   // New income rule form
   const [newIRLabel,setNIRL]   = useState("");
-  const [newIRIcon,setNIRI]    = useState("💰");
+  const [newIRIcon,setNIRI]    = useState("cash");
   const [newIRSplit,setNIRS]   = useState(()=>Object.fromEntries(DEFAULT_ENVELOPES.map(e=>[e.id,0])));
 
   // Recurring expenses
@@ -2382,9 +2477,9 @@ export default function App() {
     .reduce((a,e)=>a+(bal[e.id]||0), 0);
   const amt = parseFloat(amount)||0;
 
-  let sColor=T.isDark?"#34D399":T.green,sBg=T.isDark?"#061510":"#EEFFD0",sMsg="✅ Situation stable";
-  if(disponible<=SEUILS.blocage){sColor=T.isDark?"#F87171":"#B91C1C";sBg=T.isDark?"#1A0808":"#FBBFBF";sMsg="🔴 Blocage — Survie uniquement";}
-  else if(disponible<=SEUILS.alerte){sColor=T.isDark?"#FBBF24":"#92400E";sBg=T.isDark?"#141005":"#FDE68A";sMsg="🟡 Alerte — Relancer un client";}
+  let sColor=T.isDark?"#34D399":T.green,sBg=T.isDark?"#061510":"#EEFFD0",sMsg="Situation stable";
+  if(disponible<=SEUILS.blocage){sColor=T.isDark?"#F87171":"#B91C1C";sBg=T.isDark?"#1A0808":"#FBBFBF";sMsg="Blocage — Survie uniquement";}
+  else if(disponible<=SEUILS.alerte){sColor=T.isDark?"#FBBF24":"#92400E";sBg=T.isDark?"#141005":"#FDE68A";sMsg="Alerte — Relancer un client";}
 
   // ── Coussin sécurité Trésorerie ──────────────────────────────────────────────
   const COUSSIN_KEY = "coussin";
@@ -2410,7 +2505,7 @@ export default function App() {
     // même si aucun subcat n'est lié à cette enveloppe
     const sc = subcats.find(s=>s.envelopeId==="tresorerie");
     const tx = { id:uid(), date:new Date().toISOString(), type:"expense", amount,
-      label:`🚨 ${urgencyModal.label.trim()}`, note:"Urgence Trésorerie",
+      label:`${urgencyModal.label.trim()}`, note:"Urgence Trésorerie",
       subcatId:sc?.id||"", directEnvelopeId:"tresorerie", incomeType:"", recur:"none" };
     setTxs(t=>[tx,...t]);
     setBal(b=>({...b, tresorerie:(b.tresorerie||0)-amount}));
@@ -2557,7 +2652,7 @@ export default function App() {
   function addSinkingFund() {
     if(!sfLabel.trim()||!parseFloat(sfGoal)) return;
     setSF([...sinkFunds,{ id:uid(), label:sfLabel.trim(), icon:sfIcon, goal:parseFloat(sfGoal), current:0, monthly:parseFloat(sfMonthly)||0 }]);
-    setSFL(""); setSFG(""); setSFM(""); setSFI("🎯");
+    setSFL(""); setSFG(""); setSFM(""); setSFI("target");
   }
   function addToSink(sfId, amount) {
     const totalAlloue = sinkFunds.reduce((a,f)=>a+f.current, 0);
@@ -2882,7 +2977,7 @@ export default function App() {
                     ):(
                       <div style={{fontSize:15,fontWeight:700,color:activeId===p.id?T.accentText:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.name}</div>
                     )}
-                    <div style={{fontSize:11,color:T.sub}}>{activeId===p.id?"Actif":"Appuyer pour switcher"}{isShared(p.id)?" · 👥 partagé":""}</div>
+                    <div style={{fontSize:11,color:T.sub}}>{activeId===p.id?"Actif":"Appuyer pour switcher"}{isShared(p.id)?" · partagé":""}</div>
                   </div>
                   {activeId===p.id&&<span style={{color:T.accentText,fontSize:18,flexShrink:0}}>✓</span>}
 
@@ -2916,7 +3011,7 @@ export default function App() {
                   </label>
 
                   {profiles.length>1&&activeId!==p.id&&(
-                    <button onClick={e=>{e.stopPropagation();deleteProfile(p.id);}} style={{background:"none",border:"none",color:"#F87171",fontSize:18,cursor:"pointer",padding:"0 2px",flexShrink:0}}>×</button>
+                    <button onClick={e=>{e.stopPropagation();deleteProfile(p.id);}} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:"2px 4px",display:"flex",flexShrink:0}}><IconTrash size={18} color="#F87171"/></button>
                   )}
                 </div>
                 {importMsg&&p.id===activeId&&(
@@ -2999,8 +3094,8 @@ export default function App() {
               <div onClick={()=>cloudEnabled&&setShowCloud(true)} style={{fontSize:11,color:cloud.user&&cloud.status==="error"?"#F87171":T.sub,letterSpacing:1,cursor:cloudEnabled?"pointer":"default"}}>
                 {cloudEnabled
                   ? (cloud.user
-                      ? (cloud.status==="syncing"?"☁ synchro…":cloud.status==="offline"?"☁ hors ligne":cloud.status==="error"?"☁ erreur":"☁ synchronisé")
-                      : "☁ sauvegarde en ligne")
+                      ? (cloud.status==="syncing"?"synchro…":cloud.status==="offline"?"hors ligne":cloud.status==="error"?"erreur":"synchronisé")
+                      : "sauvegarde en ligne")
                   : `${profiles.length} profil${profiles.length>1?"s":""}`}
               </div>
             </div>
@@ -3059,7 +3154,7 @@ export default function App() {
                   <>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
                       <div>
-                        <div style={{fontSize:14,fontWeight:700,color:TRES_TEXT}}>🟡 Trésorerie</div>
+                        <div style={{fontSize:14,fontWeight:700,color:TRES_TEXT}}><IcText n="cash" size={16}>Trésorerie</IcText></div>
                         <div style={{fontSize:11,color:TRES_SUB,marginTop:2}}>Réserve intouchable</div>
                       </div>
                       <div style={{textAlign:"right",display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
@@ -3067,12 +3162,12 @@ export default function App() {
                         {urgenceOk ? (
                           <button onClick={()=>setUrgencyModal({step:"confirm",amt:"",label:"",pinInput:"",pinError:false})}
                             style={{padding:"4px 10px",borderRadius:8,border:`1px solid ${T.isDark?"#2A1010":"#030302"}`,background:T.isDark?"#0D0404":"#030302",color:T.isDark?"#F87171":"#CCFF00",fontSize:10,fontWeight:700,cursor:"pointer",letterSpacing:.5}}>
-                            🚨 Urgence
+                            <IcText n="siren" size={14} gap={6}>Urgence</IcText>
                           </button>
                         ) : (
                           <div title={totalAlloue>0?`SF alloués : ${fmt(totalAlloue)} — retirer manuellement d'un SF d'abord`:`Coussin min : ${fmt(coussin)}`}
                             style={{padding:"4px 10px",borderRadius:8,border:`1px solid ${TRES_BORDER}`,background:TRES_INNER,color:TRES_SUB,fontSize:10,fontWeight:700,letterSpacing:.5,cursor:"not-allowed",opacity:.6}}>
-                            🚨 Urgence
+                            <IcText n="siren" size={14} gap={6}>Urgence</IcText>
                           </div>
                         )}
                       </div>
@@ -3091,7 +3186,7 @@ export default function App() {
                     )}
                     {!urgenceOk&&totalAlloue>0&&(
                       <div style={{fontSize:10,color:TRES_SUB,lineHeight:1.4,marginTop:4,padding:"6px 8px",background:TRES_INNER,borderRadius:8}}>
-                        💡 Pour accéder à l'Urgence, retire d'abord des fonds d'un Sinking Fund.
+                        Pour accéder à l'Urgence, retire d'abord des fonds d'un Sinking Fund.
                       </div>
                     )}
                   </>
@@ -3133,9 +3228,9 @@ export default function App() {
                           <div style={{fontSize:14,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(d.left)}</div>
                           {d.paid>0&&<div style={{fontSize:10,color:T.sub}}>déjà {fmt(d.paid)}</div>}
                         </div>
-                        {d.tx.type==="debt"&&<div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
-                          <button onClick={()=>setAddDebtOpen(d)} aria-label="Corriger" style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:2}}>✏️</button>
-                          <button onClick={()=>removeDebt(d)} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:2}}>🗑</button>
+                        {d.tx.type==="debt"&&<div style={{display:"flex",gap:6,flexShrink:0}}>
+                          <IconBtn kind="edit" label="Corriger" onClick={()=>setAddDebtOpen(d)}/>
+                          <IconBtn kind="delete" label="Supprimer" onClick={()=>removeDebt(d)}/>
                         </div>}
                         <button onClick={()=>setRepayDebt(d)} style={{padding:"7px 10px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Rembourser</button>
                       </div>
@@ -3167,7 +3262,7 @@ export default function App() {
           <div style={{background:T.isDark?T.card:"#C4F013",borderBottom:`1px solid ${T.isDark?T.border:"#B0DC00"}`,padding:"52px 16px 14px"}}>
             {/* Mode switcher */}
             <div style={{display:"flex",background:T.isDark?T.bg:"#B0DC00",borderRadius:12,padding:3,marginBottom:14}}>
-              {[["expense","💸 Dépense","#F87171"],["income","💰 Revenu",T.isDark?"#34D399":"#030302"]].map(([m,lbl,c])=>(
+              {[["expense","Dépense","#F87171"],["income","Revenu",T.isDark?"#34D399":"#030302"]].map(([m,lbl,c])=>(
                 <button key={m} onClick={()=>setAddMode(m)} style={{flex:1,padding:"9px 0",borderRadius:10,border:"none",cursor:"pointer",
                   background:addMode===m?(T.isDark?c+"20":"#C4F013"):"transparent",
                   color:addMode===m?(T.isDark?c:"#030302"):T.isDark?T.sub:"#03030280",
@@ -3203,7 +3298,7 @@ export default function App() {
                   :(T.isDark?"#FBBF24":"#D97706")}`,
                 display:"flex",alignItems:"center",gap:10,
               }}>
-                <span style={{fontSize:16,flexShrink:0}}>{disponible<=seuils.blocage?"🔴":"🟡"}</span>
+                <span style={{fontSize:16,flexShrink:0}}><Dot c={disponible<=seuils.blocage?"#F87171":"#FBBF24"} size={12}/></span>
                 <div>
                   <div style={{fontSize:12,fontWeight:700,color:disponible<=seuils.blocage
                     ?(T.isDark?"#F87171":"#B91C1C")
@@ -3222,7 +3317,7 @@ export default function App() {
               color:submitFeedback?"#020303":amt?(T.isDark?T.accentBtn:addMode==="income"?"#C4F013":"#fff"):(T.isDark?T.sub:"#03030240"),
               fontSize:16,fontWeight:800,transition:"all .2s"}}>
               {submitFeedback
-                ?(addMode==="income"?"✅ Revenu enregistré !":"✅ Dépense enregistrée !")
+                ?(addMode==="income"?"Revenu enregistré !":"Dépense enregistrée !")
                 :(addMode==="income"?"Enregistrer le revenu":"Enregistrer la dépense")}
             </button>
           </div>
@@ -3236,7 +3331,7 @@ export default function App() {
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>TYPE DE REVENU</div>
                 <div style={{display:"flex",gap:6,marginBottom:14}}>
                   {Object.entries(incomeRules).map(([k,r])=>(
-                    <button key={k} onClick={()=>setIT(k)} style={{flex:1,padding:"9px 4px",borderRadius:11,border:`1.5px solid ${incomeType===k?r.color:T.border}`,background:incomeType===k?r.color+"18":T.card,color:incomeType===k?r.color:T.sub,fontSize:11,fontWeight:700,cursor:"pointer"}}>{r.icon} {r.label}</button>
+                    <button key={k} onClick={()=>setIT(k)} style={{flex:1,padding:"9px 4px",borderRadius:11,border:`1.5px solid ${incomeType===k?r.color:T.border}`,background:incomeType===k?r.color+"18":T.card,color:incomeType===k?r.color:T.sub,fontSize:11,fontWeight:700,cursor:"pointer"}}><span style={{display:"inline-flex",alignItems:"center",gap:5}}><Glyph v={r.icon} size={14}/>{r.label}</span></button>
                   ))}
                 </div>
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>RENOUVELLEMENT</div>
@@ -3371,10 +3466,8 @@ export default function App() {
 
             <div style={{background:T.card,borderRadius:16,padding:"16px",border:`1px solid ${T.border}`,marginTop:16}}>
               <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:12}}>NOUVEAU SINKING FUND</div>
-              <div style={{display:"flex",gap:8,marginBottom:10}}>
-                <input value={sfIcon} onChange={e=>setSFI(e.target.value)} placeholder="🎯" style={{...inp,width:52,textAlign:"center",fontSize:20,padding:"8px 4px"}}/>
-                <input value={sfLabel} onChange={e=>setSFL(e.target.value)} placeholder="Nom (ex: Laptop)" style={{...inp,flex:1}}/>
-              </div>
+              <input value={sfLabel} onChange={e=>setSFL(e.target.value)} placeholder="Nom (ex: Laptop)" style={{...inp,marginBottom:10}}/>
+              <div style={{marginBottom:10}}><IconPicker value={sfIcon} onChange={setSFI}/></div>
               <div style={{marginBottom:10}}>
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:6}}>OBJECTIF (Ar)</div>
                 <input type="number" value={sfGoal} onChange={e=>setSFG(e.target.value)} placeholder="500 000" style={inp}/>
@@ -3385,7 +3478,7 @@ export default function App() {
               </div>
               {sfGoal&&sfMonthly&&parseFloat(sfMonthly)>0&&(
                 <div style={{background:T.muted,borderRadius:10,padding:"8px 12px",marginBottom:12,fontSize:12,color:T.accentText}}>
-                  🎯 Atteint en ~{Math.ceil(parseFloat(sfGoal)/parseFloat(sfMonthly))} mois
+                  Atteint en ~{Math.ceil(parseFloat(sfGoal)/parseFloat(sfMonthly))} mois
                 </div>
               )}
               <button onClick={addSinkingFund} style={{width:"100%",padding:"12px 0",borderRadius:12,border:"none",background:"#B4FF00",color:"#050607",fontSize:14,fontWeight:800,cursor:"pointer"}}>+ Créer le Sinking Fund</button>
@@ -3444,7 +3537,7 @@ export default function App() {
                     <span style={{width:20,height:20,borderRadius:"50%",background:newEnvColor,display:"inline-block"}}/>
                   </div>
                   <button onClick={()=>{ if(!newEnvLabel.trim()) return; const id=uid(); safeSetEnv([...envelopes,{id,label:newEnvLabel.trim(),color:newEnvColor,bg:newEnvColor+"22"}]); setBal(b=>({...b,[id]:0})); setNEL(""); setNEC("#B4FF00"); fbFlash(setAEF); }} style={{width:"100%",padding:"10px 0",borderRadius:12,border:"none",background:addEnvFeedback?"#34D399":T.accent,color:addEnvFeedback?"#020303":T.accentBtn,fontSize:14,fontWeight:700,cursor:"pointer",transition:"all .2s"}}>
-                    {addEnvFeedback?"✅ Ajouté !":"+ Ajouter"}
+                    {addEnvFeedback?"Ajouté !":"+ Ajouter"}
                   </button>
                 </div>
                 {envelopes.map(env=>{
@@ -3467,7 +3560,7 @@ export default function App() {
                       <div style={{display:"flex",gap:8}}>
                         <input value={newScEnv===env.id?newScLabel:""} onChange={e=>{setNSL(e.target.value);setNSE(env.id);}} placeholder={`+ Sous-catégorie ${env.label}`} style={{...inp,flex:1,fontSize:13}} onFocus={()=>setNSE(env.id)}/>
                         <button onClick={()=>{ if(!newScLabel.trim()||newScEnv!==env.id) return; setSub([...subcats,{id:uid(),label:newScLabel.trim(),envelopeId:env.id}]); setNSL(""); setNSE(""); fbFlash(setASCF); }} style={{padding:"10px 14px",borderRadius:12,border:"none",background:addScFeedback?"#34D399":env.color,color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",flexShrink:0,transition:"all .2s"}}>
-                          {addScFeedback?"✅":"+"}
+                          {addScFeedback?"✓":"+"}
                         </button>
                       </div>
                       )}
@@ -3497,9 +3590,7 @@ export default function App() {
                   <div style={{marginBottom:12}}>
                     <div style={{fontSize:11,color:T.sub,marginBottom:8}}>ICÔNE</div>
                     <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                      {["💰","🏠","🎙️","💵","📦","🎵","📷","🖥️","✍️","🎬","📱","🔧","🏦","🎯","💼","🌐"].map(ic=>(
-                        <button key={ic} onClick={()=>setNIRI(ic)} style={{width:36,height:36,borderRadius:9,border:`1.5px solid ${newIRIcon===ic?"#B4FF00":T.border}`,background:newIRIcon===ic?T.accent+"18":T.bg,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{ic}</button>
-                      ))}
+                      <IconPicker value={newIRIcon} onChange={setNIRI}/>
                     </div>
                   </div>
                   <div style={{marginBottom:12}}>
@@ -3525,10 +3616,10 @@ export default function App() {
                     const k=uid();
                     const split=Object.fromEntries(Object.entries(newIRSplit).map(([k,v])=>[k,parseFloat(v)||0]));
                     setIR(r=>({...r,[k]:{label:newIRLabel.trim(),icon:newIRIcon,color:"#B4FF00",split}}));
-                    setNIRL(""); setNIRI("💰"); setNIRS(Object.fromEntries(envelopes.map(e=>[e.id,0])));
+                    setNIRL(""); setNIRI("cash"); setNIRS(Object.fromEntries(envelopes.map(e=>[e.id,0])));
                     fbFlash(setAIRF);
                   }} style={{width:"100%",padding:"10px 0",borderRadius:12,border:"none",background:addIRFeedback?"#34D399":T.accent,color:addIRFeedback?"#020303":T.accentBtn,fontSize:14,fontWeight:800,cursor:"pointer",transition:"all .2s"}}>
-                    {addIRFeedback?"✅ Ajouté !":"+ Ajouter ce type"}
+                    {addIRFeedback?"Ajouté !":"+ Ajouter ce type"}
                   </button>
                 </div>
               </>
@@ -3606,7 +3697,7 @@ export default function App() {
               <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:6}}>PREMIÈRE ÉCHÉANCE</div>
               <input type="date" value={reNextDate} onChange={e=>setREND(e.target.value)} style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:14,outline:"none",boxSizing:"border-box",marginBottom:12,colorScheme:"dark"}}/>
               <button onClick={()=>{ addRecurExp(); if(reLabel&&reAmt&&reScId){ fbFlash(setARF); } }} style={{width:"100%",padding:"12px 0",borderRadius:12,border:"none",background:addRecurFeedback?"#34D399":reLabel&&reAmt&&reScId?T.accent:T.muted,color:addRecurFeedback?"#020303":reLabel&&reAmt&&reScId?T.accentBtn:T.sub,fontSize:14,fontWeight:800,cursor:reLabel&&reAmt&&reScId?"pointer":"not-allowed",transition:"all .2s"}}>
-                {addRecurFeedback?"✅ Ajouté !":"+ Ajouter"}
+                {addRecurFeedback?"Ajouté !":"+ Ajouter"}
               </button>
             </div>
           </div>
@@ -3644,7 +3735,7 @@ export default function App() {
             {/* Header */}
             <div style={{background:T.isDark?"#1A0808":"#FEF2F2",borderBottom:"1px solid #2A1010",padding:"20px 20px 16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
-                <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}>🚨 Urgence Trésorerie</div>
+                <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}><IcText n="siren" size={18} gap={8}>Urgence Trésorerie</IcText></div>
                 <div style={{fontSize:12,color:"#3A6040",marginTop:3}}>Cette action sera tracée dans l'historique.</div>
               </div>
               <button onClick={()=>setUrgencyModal(null)} style={{background:"none",border:"none",color:"#3A6040",fontSize:22,cursor:"pointer"}}>×</button>
@@ -3656,7 +3747,7 @@ export default function App() {
               {urgencyModal.step==="confirm"&&(
                 <>
                   <div style={{background:T.isDark?"#100808":"#FEF2F2",borderRadius:12,padding:"14px",border:"1px solid #2A1010",marginBottom:16,textAlign:"center"}}>
-                    <div style={{fontSize:24,marginBottom:6}}>‼️</div>
+                    <div style={{marginBottom:6,color:"#F87171"}}><Ic n="alert" size={28}/></div>
                     <div style={{fontSize:14,fontWeight:700,color:"#F87171",marginBottom:4}}>C'est vraiment une urgence ?</div>
                     <div style={{fontSize:12,color:T.sub,lineHeight:1.5}}>La Trésorerie est ta réserve de sécurité.<br/>Ne l'utilise que si c'est absolument nécessaire.</div>
                   </div>
@@ -3779,7 +3870,7 @@ export default function App() {
               {/* Étape 3 — Done */}
               {urgencyModal.step==="done"&&(
                 <div style={{textAlign:"center",padding:"20px 0"}}>
-                  <div style={{fontSize:36,marginBottom:12}}>✅</div>
+                  <div style={{marginBottom:12,color:"#5FD34A"}}><Ic n="check" size={44}/></div>
                   <div style={{fontSize:16,fontWeight:800,color:"#E8FFD4",marginBottom:4}}>Dépense enregistrée</div>
                   <div style={{fontSize:13,color:"#3A6040"}}>{fmt(parseFloat(urgencyModal.amt)||0)} déduits de la Trésorerie</div>
                 </div>
