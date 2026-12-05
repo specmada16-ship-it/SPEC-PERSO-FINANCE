@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { cloudEnabled, supabase, syncAll, addTombstones, queueProfileDelete, resetSyncState, isShared, createInvite, formatCode, joinWithCode, listMembers, removeMember } from "./sync.js";
-import { applyIncome, txEffect, balAfterDelete, recalcPure } from "./syncCore.js";
+import { applyIncome, txEffect, balAfterDelete, recalcPure, splitPayment, debtsOf } from "./syncCore.js";
 
 // ─── RESPONSIVE HOOK ──────────────────────────────────────────────────────────
 function useIsDesktop() {
@@ -647,6 +647,8 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
         {open&&(
           <div style={{background:T.card2,padding:"10px 16px",borderBottom:`1px solid ${T.border}`}}>
             {tx.note&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>📝 {tx.note}</div>}
+            {tx.fallbackCovered>0&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>↪ {fmt(tx.fallbackCovered)} payés par {envelopes.find(e=>e.id===tx.fallbackEnvId)?.label||"une autre enveloppe"}</div>}
+            {tx.borrowed>0&&<div style={{fontSize:12,color:"#F87171",marginBottom:6}}>💳 {fmt(tx.borrowed)} empruntés{tx.lender?` à ${tx.lender}`:""}</div>}
             {isInc&&rule&&<div style={{fontSize:12,marginBottom:6}}>{Object.entries(rule.split).filter(([,p])=>p>0).map(([k,p])=>{ const e=envelopes.find(x=>x.id===k); return <span key={k} style={{marginRight:8,color:e?.color}}>{e?.label} {fmt(tx.amount*p/100)}</span>; })}</div>}
             {tx.recur&&tx.recur!=="none"&&<div style={{fontSize:12,color:T.accentText,marginBottom:6}}>🔄 {RECUR_OPTIONS.find(r=>r.id===tx.recur)?.label}</div>}
           </div>
@@ -1608,49 +1610,51 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
 
 
 // ─── OVERDRAFT MODAL ──────────────────────────────────────────────────────────
+// Solde insuffisant : jamais de solde négatif. Le manque est soit payé par une autre enveloppe,
+// soit emprunté (dette suivie à part, qui ne touche pas les soldes des enveloppes).
 function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm }) {
   const { envId, envLabel, currentBal, amt, shortage } = overdraft;
   const [selectedFallback, setSelectedFallback] = useState(null);
+  const [lender, setLender] = useState("");
   const fallbackEnvs = envelopes.filter(e=>e.id!==envId&&e.id!=="tresorerie"&&(bal[e.id]||0)>0);
-  const fallbackBal  = selectedFallback ? (bal[selectedFallback]||0) : 0;
-  const hasFallbacks = fallbackEnvs.length > 0;
+  const fbEnv = selectedFallback ? envelopes.find(e=>e.id===selectedFallback) : null;
+  const sp = splitPayment(amt, currentBal, selectedFallback?(bal[selectedFallback]||0):0);
+  const row = (label, value, color) => (
+    <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+      <span style={{fontSize:12,color:T.sub}}>{label}</span>
+      <span style={{fontSize:13,fontWeight:700,color:color||T.text}}>{fmt(value)}</span>
+    </div>
+  );
 
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(2,3,3,0.96)",zIndex:900,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"0 0 32px"}}>
-      <div style={{width:"100%",maxWidth:430,background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
+      <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
 
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
           <span style={{fontSize:22}}>⚠️</span>
           <div>
             <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}>Solde insuffisant</div>
-            <div style={{fontSize:12,color:T.sub}}>{envLabel} — {fmt(currentBal)} disponible</div>
+            <div style={{fontSize:12,color:T.sub}}>{envLabel} — {fmt(Math.max(0,currentBal))} disponible</div>
           </div>
         </div>
 
         <div style={{background:T.card2,borderRadius:12,padding:"12px 14px",marginBottom:16}}>
-          <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-            <span style={{fontSize:12,color:T.sub}}>Dépense</span>
-            <span style={{fontSize:13,fontWeight:700,color:T.text}}>{fmt(amt)}</span>
-          </div>
-          <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-            <span style={{fontSize:12,color:T.sub}}>Solde {envLabel}</span>
-            <span style={{fontSize:13,fontWeight:700,color:"#F87171"}}>{fmt(currentBal)}</span>
-          </div>
+          {row("Dépense", amt)}
+          {row(`Solde ${envLabel}`, Math.max(0,currentBal))}
           <div style={{borderTop:`1px solid ${T.border}`,paddingTop:6,display:"flex",justifyContent:"space-between"}}>
             <span style={{fontSize:12,color:T.sub}}>Manque</span>
             <span style={{fontSize:14,fontWeight:800,color:"#F87171"}}>{fmt(shortage)}</span>
           </div>
         </div>
 
-        {hasFallbacks ? (
+        {fallbackEnvs.length>0&&(
           <>
             <div style={{fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:10}}>
-              PAYER DEPUIS UNE AUTRE ENVELOPPE
+              PAYER AVEC UNE AUTRE ENVELOPPE (FACULTATIF)
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
               {fallbackEnvs.map(e=>{
                 const active = selectedFallback===e.id;
-                const eBal = bal[e.id]||0;
                 return (
                   <button key={e.id} onClick={()=>setSelectedFallback(active?null:e.id)}
                     style={{padding:"11px 14px",borderRadius:12,border:`1.5px solid ${active?e.color:T.border}`,background:active?T.card2:T.bg,cursor:"pointer",textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -1658,60 +1662,92 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
                       <div style={{width:8,height:8,borderRadius:"50%",background:e.color}}/>
                       <span style={{fontSize:13,fontWeight:700,color:active?e.color:T.text}}>{e.label}</span>
                     </div>
-                    <div style={{textAlign:"right"}}>
-                      <div style={{fontSize:12,fontWeight:700,color:active?e.color:T.sub}}>{fmt(eBal)}</div>
-                      {active&&<div style={{fontSize:10,color:T.sub}}>→ {fmt(eBal-amt)} après</div>}
-                    </div>
+                    <span style={{fontSize:12,fontWeight:700,color:active?e.color:T.sub}}>{fmt(bal[e.id]||0)}</span>
                   </button>
                 );
               })}
             </div>
-            {selectedFallback&&(
-              <div style={{background:T.card2,borderRadius:12,padding:"10px 14px",marginBottom:16,border:`1px solid ${T.border}`}}>
-                <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-                  <span style={{fontSize:12,color:T.sub}}>{envLabel} après</span>
-                  <span style={{fontSize:13,fontWeight:700,color:T.sub}}>{fmt(currentBal)} (inchangé)</span>
-                </div>
-                <div style={{display:"flex",justifyContent:"space-between"}}>
-                  <span style={{fontSize:12,color:T.sub}}>{envelopes.find(e=>e.id===selectedFallback)?.label} après</span>
-                  <span style={{fontSize:13,fontWeight:700,color:fallbackBal>=amt?T.text:"#F87171"}}>{fmt(fallbackBal-amt)}</span>
-                </div>
-              </div>
-            )}
-            <div style={{display:"flex",gap:10,paddingBottom:8}}>
-              <button onClick={onCancel}
-                style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
-                Annuler
-              </button>
-              <button onClick={()=>{ if(selectedFallback) onConfirm(selectedFallback); }}
-                disabled={!selectedFallback}
-                style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:selectedFallback?"#F87171":T.muted,color:selectedFallback?"#020303":T.sub,fontSize:14,fontWeight:800,cursor:selectedFallback?"pointer":"not-allowed"}}>
-                Confirmer
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div style={{padding:"12px 14px",borderRadius:12,background:T.isDark?"#1A0808":"#FEE2E2",border:"1px solid #F8717140",marginBottom:16}}>
-              <div style={{fontSize:13,color:"#F87171",fontWeight:600}}>Aucune enveloppe disponible</div>
-              <div style={{fontSize:11,color:T.sub,marginTop:4}}>Toutes tes enveloppes sont vides. La dépense passera en négatif sur {envLabel}.</div>
-            </div>
-            <div style={{display:"flex",gap:10,paddingBottom:8}}>
-              <button onClick={onCancel}
-                style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
-                Annuler
-              </button>
-              <button onClick={()=>onConfirm(null)}
-                style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:"#F87171",color:"#020303",fontSize:14,fontWeight:800,cursor:"pointer"}}>
-                Forcer (négatif)
-              </button>
-            </div>
           </>
         )}
+
+        <div style={{background:T.card2,borderRadius:12,padding:"10px 14px",marginBottom:16,border:`1px solid ${T.border}`}}>
+          <div style={{fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8}}>RÉPARTITION</div>
+          {sp.fallbackCovered>0&&row(`${fbEnv?.label||"Autre enveloppe"} paie`, sp.fallbackCovered)}
+          {sp.baseCovered>0&&row(`${envLabel} paie`, sp.baseCovered)}
+          {sp.borrowed>0&&row("Emprunté (dette)", sp.borrowed, "#F87171")}
+        </div>
+
+        {sp.borrowed>0&&(
+          <input value={lender} onChange={e=>setLender(e.target.value)} placeholder="Emprunté à qui ? (facultatif)"
+            style={{width:"100%",boxSizing:"border-box",padding:"11px 14px",borderRadius:12,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:14,marginBottom:16,outline:"none"}}/>
+        )}
+
+        <div style={{display:"flex",gap:10,paddingBottom:8}}>
+          <button onClick={onCancel}
+            style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
+            Annuler
+          </button>
+          <button onClick={()=>onConfirm(selectedFallback, lender.trim())}
+            style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:"#F87171",color:"#020303",fontSize:14,fontWeight:800,cursor:"pointer"}}>
+            {sp.borrowed>0?`Emprunter ${fmt(sp.borrowed)}`:"Confirmer"}
+          </button>
+        </div>
       </div>
     </div>
   );
 }
+
+// ─── REPAY MODAL (remboursement d'une dette) ─────────────────────────────────
+function RepayModal({ debt, envelopes, bal, fmt, onCancel, onConfirm }) {
+  const [amount, setAmount] = useState(String(debt.left));
+  const [envId, setEnvId] = useState(null);
+  const a = parseFloat(amount)||0;
+  const okAmount = a>0 && a<=debt.left+0.5;
+  const envs = envelopes.filter(e=>(bal[e.id]||0)>0);
+  const okEnv = envId && (bal[envId]||0) >= a;
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(2,3,3,0.96)",zIndex:900,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",padding:"0 0 32px"}}>
+      <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
+        <div style={{fontSize:16,fontWeight:800,color:T.text,marginBottom:2}}>Rembourser</div>
+        <div style={{fontSize:12,color:T.sub,marginBottom:16}}>
+          {debt.tx.lender||"Emprunt"} — reste {fmt(debt.left)}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8}}>MONTANT</div>
+        <input value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.]/g,""))} inputMode="decimal"
+          style={{width:"100%",boxSizing:"border-box",padding:"11px 14px",borderRadius:12,border:`1px solid ${okAmount?T.border:"#F87171"}`,background:T.bg,color:T.text,fontSize:16,fontWeight:700,marginBottom:16,outline:"none"}}/>
+        <div style={{fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8}}>PAYER AVEC</div>
+        <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
+          {envs.length===0&&<div style={{fontSize:12,color:T.sub}}>Aucune enveloppe n'a de solde.</div>}
+          {envs.map(e=>{
+            const active=envId===e.id;
+            const enough=(bal[e.id]||0)>=a;
+            return (
+              <button key={e.id} onClick={()=>enough&&setEnvId(active?null:e.id)}
+                style={{padding:"11px 14px",borderRadius:12,border:`1.5px solid ${active?e.color:T.border}`,background:active?T.card2:T.bg,cursor:enough?"pointer":"not-allowed",opacity:enough?1:0.45,textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                  <div style={{width:8,height:8,borderRadius:"50%",background:e.color}}/>
+                  <span style={{fontSize:13,fontWeight:700,color:active?e.color:T.text}}>{e.label}</span>
+                </div>
+                <span style={{fontSize:12,fontWeight:700,color:active?e.color:T.sub}}>{fmt(bal[e.id]||0)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div style={{display:"flex",gap:10,paddingBottom:8}}>
+          <button onClick={onCancel}
+            style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
+            Annuler
+          </button>
+          <button disabled={!okAmount||!okEnv} onClick={()=>onConfirm(Math.round(a*100)/100, envId)}
+            style={{flex:2,padding:"13px 0",borderRadius:12,border:"none",background:okAmount&&okEnv?T.accent:T.muted,color:okAmount&&okEnv?T.accentBtn:T.sub,fontSize:14,fontWeight:800,cursor:okAmount&&okEnv?"pointer":"not-allowed"}}>
+            Rembourser {okAmount?fmt(a):""}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 // ─── CLOUD SCREEN (connexion + synchro) ───────────────────────────────────────
 function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
@@ -2395,22 +2431,22 @@ export default function App() {
     setTimeout(()=>setTab("home"), 1200);
   }
 
-  function confirmOverdraft(fallbackEnvId) {
+  // Répartit une dépense en solde insuffisant : autre enveloppe → enveloppe d'origine → dette. Jamais de négatif.
+  function debtSplit(tx, envId, amt, fbId, lender, b) {
+    const sp = splitPayment(amt, b[envId]||0, fbId?(b[fbId]||0):0);
+    const nb = {...b};
+    nb[envId] = (nb[envId]||0) - sp.baseCovered;
+    if(fbId && sp.fallbackCovered) nb[fbId] = (nb[fbId]||0) - sp.fallbackCovered;
+    const finalTx = { ...tx, baseCovered:sp.baseCovered,
+      ...(fbId&&sp.fallbackCovered?{ fallbackEnvId:fbId, fallbackCovered:sp.fallbackCovered }:{}),
+      ...(sp.borrowed>0?{ borrowed:sp.borrowed, lender:lender||"" }:{}) };
+    return { nb, finalTx };
+  }
+
+  function confirmOverdraft(fallbackEnvId, lender) {
     if(!overdraft) return;
-    const { tx, envId, currentBal, amt, shortage } = overdraft;
-    const nb = {...bal};
-
-    if(fallbackEnvId) {
-      // Fallback pays the full amount — main envelope untouched
-      nb[fallbackEnvId] = (nb[fallbackEnvId]||0) - amt;
-    } else {
-      // Force negative — main envelope goes negative
-      nb[envId] = currentBal - amt;
-    }
-
-    const finalTx = fallbackEnvId
-      ? { ...tx, fallbackEnvId, fallbackCovered: amt, fallbackOnly: true }
-      : tx;
+    const { tx, envId, amt } = overdraft;
+    const { nb, finalTx } = debtSplit(tx, envId, amt, fallbackEnvId, lender, bal);
     setBal(nb);
     setTxs([finalTx,...txs]);
     setOverdraft(null);
@@ -2423,23 +2459,42 @@ export default function App() {
   // Références des barres : rejeu de l'historique (même logique que la synchro, voir syncCore.js).
   // Soldes : si une transaction vient d'être supprimée, on annule UNIQUEMENT son effet sur les soldes actuels.
   // Un rejeu complet ferait ressortir d'un coup tous les écarts d'anciennes transactions (chiffres inexpliqués).
-  function recalcBal(remainingTxs, removedTx) {
+  function recalcBal(remainingTxs, removedTxs) {
     const r = recalcPure(remainingTxs, envelopes, subcats, incomeRules);
     setEnvMax(r.max);
-    if (removedTx) {
+    if (removedTxs && removedTxs.length) {
       const ids = new Set(envelopes.map(e=>e.id));
-      setBal(b=>balAfterDelete(b, removedTx, ids, subcats, incomeRules));
+      setBal(b=>removedTxs.reduce((acc,t)=>balAfterDelete(acc, t, ids, subcats, incomeRules), b));
     } else {
       setBal(r.bal);
     }
   }
 
   function deleteTx(txId) {
-    addTombstones(pid, [txId]);
     const removed = txs.find(t=>t.id===txId);
-    const remaining = txs.filter(t=>t.id!==txId);
+    // Supprimer une dette supprime aussi ses remboursements (leur argent revient aux enveloppes)
+    const repays = removed&&removed.borrowed>0 ? txs.filter(t=>t.repaysTxId===txId) : [];
+    const gone = [removed, ...repays].filter(Boolean);
+    addTombstones(pid, gone.map(t=>t.id));
+    const goneIds = new Set(gone.map(t=>t.id));
+    const remaining = txs.filter(t=>!goneIds.has(t.id));
     setTxs(remaining);
-    recalcBal(remaining, removed);
+    recalcBal(remaining, gone);
+  }
+
+  // ── Dettes (déduites des transactions) ──────────────────────────────────────
+  const debts = useMemo(()=>debtsOf(txs), [txs]);
+  const totalDebt = debts.reduce((a,d)=>a+d.left, 0);
+  const [repayDebt, setRepayDebt] = useState(null);
+  const [showAllDebts, setShowAllDebts] = useState(false);
+  function repay(amount, envId) {
+    const d = repayDebt; if(!d) return;
+    const tx = { id:uid(), date:new Date().toISOString(), type:"expense", amount,
+      label:`Remboursement — ${d.tx.lender||d.tx.label||"emprunt"}`, note:"Remboursement dette",
+      subcatId:"", directEnvelopeId:envId, repaysTxId:d.tx.id, incomeType:"", recur:"none" };
+    setBal(b=>({...b, [envId]:(b[envId]||0)-amount}));
+    setTxs(t=>[tx,...t]);
+    setRepayDebt(null);
   }
 
   function addSinkingFund() {
@@ -2498,21 +2553,11 @@ export default function App() {
       setRE(r=>r.map(x=>x.id===re.id?{...x,nextDate:next.toISOString().slice(0,10)}:x));
     }
 
-    function doRecord(fromEnvId, shortage) {
-      const tx={ id:uid(), date:new Date().toISOString(), type:"expense", amount:re.amount, label:re.label, note:"Récurrent", incomeType:"", subcatId:re.subcatId, recur:re.period,
-        ...(fromEnvId?{ fallbackEnvId:fromEnvId, fallbackCovered:re.amount, fallbackOnly:true }:{}) };
-      setBal(b=>{
-        const nb={...b};
-        if(fromEnvId) {
-          // Fallback pays full amount — main envelope untouched
-          nb[fromEnvId] = (nb[fromEnvId]||0) - re.amount;
-        } else {
-          // Force negative
-          nb[envId] = (nb[envId]||0) - re.amount;
-        }
-        return nb;
-      });
-      setTxs(t=>[tx,...t]);
+    function doRecord(fromEnvId, lender) {
+      const base={ id:uid(), date:new Date().toISOString(), type:"expense", amount:re.amount, label:re.label, note:"Récurrent", incomeType:"", subcatId:re.subcatId, recur:re.period };
+      const { nb, finalTx } = debtSplit(base, envId, re.amount, fromEnvId, lender, bal);
+      setBal(nb);
+      setTxs(t=>[finalTx,...t]);
       doAdvanceDate();
     }
 
@@ -2530,8 +2575,8 @@ export default function App() {
         envLabel: env?.label||"",
         currentBal,
         shortage,
-        onConfirm:(fallbackEnvId)=>{
-          doRecord(fallbackEnvId, shortage);
+        onConfirm:(fallbackEnvId, lender)=>{
+          doRecord(fallbackEnvId, lender);
           setOverdraft(null);
         }
       });
@@ -3009,6 +3054,36 @@ export default function App() {
             </div>
               );
             })()}
+
+            {/* Dettes (hors solde total) */}
+            {debts.length>0&&(
+              <div style={{marginBottom:16}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8}}>
+                  <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5}}>DETTES</div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(totalDebt)}</div>
+                </div>
+                <div style={{background:T.card,borderRadius:16,overflow:"hidden",border:`1px solid ${T.border}`}}>
+                  {(showAllDebts?debts:debts.slice(0,3)).map((d,i,arr)=>{
+                    const sc=subcats.find(x=>x.id===d.tx.subcatId);
+                    const env=envelopes.find(e=>e.id===sc?.envelopeId);
+                    return (
+                      <div key={d.tx.id} style={{display:"flex",alignItems:"center",gap:10,padding:"12px 16px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.lender||"Emprunt"}</div>
+                          <div style={{fontSize:11,color:T.sub}}>pour {env?.label||sc?.label||"—"} · {d.tx.label||"dépense"} · {fmtD(d.tx.date)}</div>
+                        </div>
+                        <div style={{textAlign:"right",flexShrink:0}}>
+                          <div style={{fontSize:14,fontWeight:800,color:"#F87171",fontFamily:"monospace"}}>{fmt(d.left)}</div>
+                          {d.paid>0&&<div style={{fontSize:10,color:T.sub}}>déjà {fmt(d.paid)}</div>}
+                        </div>
+                        <button onClick={()=>setRepayDebt(d)} style={{padding:"7px 10px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Rembourser</button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {debts.length>3&&<button onClick={()=>setShowAllDebts(v=>!v)} style={{width:"100%",padding:"10px 0",background:"none",border:"none",color:T.accentText,fontSize:13,fontWeight:700,cursor:"pointer"}}>{showAllDebts?"Réduire":`Voir tout (${debts.length}) →`}</button>}
+              </div>
+            )}
 
             {/* Recent */}
             {txs.length>0&&(
@@ -3653,6 +3728,16 @@ export default function App() {
         </div>
       )}
 
+      {/* ── REPAY MODAL ── */}
+      {repayDebt&&<RepayModal
+        debt={repayDebt}
+        envelopes={envelopes}
+        bal={bal}
+        fmt={fmt}
+        onCancel={()=>setRepayDebt(null)}
+        onConfirm={repay}
+      />}
+
       {/* ── OVERDRAFT MODAL ── */}
       {overdraft&&<OverdraftModal
         overdraft={overdraft}
@@ -3660,7 +3745,7 @@ export default function App() {
         bal={bal}
         fmt={fmt}
         onCancel={()=>setOverdraft(null)}
-        onConfirm={confirmOverdraft}
+        onConfirm={(fb,lender)=>overdraft.onConfirm?overdraft.onConfirm(fb,lender):confirmOverdraft(fb,lender)}
       />}
 
       </div>

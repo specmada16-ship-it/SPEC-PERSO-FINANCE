@@ -84,9 +84,40 @@ export function txEffect(tx, ids, subcats, incomeRules) {
     return d;
   }
   const sc = subcats.find((s) => s.id === tx.subcatId);
-  if (sc && sc.envelopeId && !tx.fallbackOnly) add(sc.envelopeId, -tx.amount);
+  if (sc && sc.envelopeId) {
+    // Nouveau format : baseCovered = part payée par l'enveloppe d'origine (le reste = autre enveloppe + dette).
+    // Anciennes transactions (sans baseCovered) : toute la dépense, sauf si payée entièrement ailleurs.
+    if (tx.baseCovered !== undefined) add(sc.envelopeId, -tx.baseCovered);
+    else if (!tx.fallbackOnly) add(sc.envelopeId, -tx.amount);
+  }
   if (tx.fallbackEnvId && tx.fallbackCovered) add(tx.fallbackEnvId, -tx.fallbackCovered);
   return d;
+}
+
+// Répartit une dépense en cas de solde insuffisant. Jamais de solde négatif :
+//  1) l'enveloppe d'origine paie d'abord avec son solde, 2) l'enveloppe de secours choisie complète jusqu'à son solde,
+//  3) le reste est emprunté (dette, hors des enveloppes).
+export function splitPayment(amount, baseBal, fallbackBal) {
+  const pos = (n) => Math.max(0, n || 0);
+  const baseCovered = Math.min(amount, pos(baseBal));
+  let rest = amount - baseCovered;
+  const fallbackCovered = Math.min(rest, pos(fallbackBal));
+  rest -= fallbackCovered;
+  const r = (n) => Math.round(n * 100) / 100;
+  return { baseCovered: r(baseCovered), fallbackCovered: r(fallbackCovered), borrowed: r(rest) };
+}
+
+// Dettes en cours, déduites des transactions (rien n'est stocké à part → reste juste après suppression / synchro).
+// Une dette = une dépense avec tx.borrowed ; ses remboursements portent tx.repaysTxId = id de la dépense.
+export function debtsOf(txs) {
+  const paid = {};
+  (txs || []).forEach((t) => {
+    if (t.repaysTxId) paid[t.repaysTxId] = (paid[t.repaysTxId] || 0) + t.amount;
+  });
+  return (txs || [])
+    .filter((t) => t.borrowed > 0)
+    .map((t) => ({ tx: t, borrowed: t.borrowed, paid: paid[t.id] || 0, left: Math.round((t.borrowed - (paid[t.id] || 0)) * 100) / 100 }))
+    .filter((d) => d.left > 0.5);
 }
 
 // Soldes après suppression d'une transaction : on annule UNIQUEMENT son effet sur les soldes actuels.
