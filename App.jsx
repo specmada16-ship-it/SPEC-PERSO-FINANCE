@@ -2235,7 +2235,7 @@ export default function App() {
   const [note,setNote]         = useState("");
   const [showNote,setShowNote] = useState(false);
   const [recur,setRecur]       = useState("none");
-  const [resetBars,setResetBars] = useState(false); // revenu : remettre toutes les barres à 100 %
+  const [resetBars,setResetBars] = useState(false); // revenu : remettre à 100 % les barres des enveloppes concernées
   const [txDate,setTxDate]     = useState(new Date().toISOString().slice(0,10));
 
   // Category manager
@@ -3355,8 +3355,8 @@ export default function App() {
                   <span style={{width:22,height:22,borderRadius:7,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",
                     border:`2px solid ${resetBars?T.accent:T.sub}`,background:resetBars?T.accent:"transparent",color:T.accentBtn,fontSize:14,fontWeight:900}}>{resetBars?"✓":""}</span>
                   <span style={{flex:1}}>
-                    <span style={{display:"block",fontSize:13,fontWeight:700,color:T.text}}>Remettre les barres à 100 %</span>
-                    <span style={{display:"block",fontSize:11,color:T.sub,marginTop:2,lineHeight:1.4}}>Nouveau point de départ : toutes les barres repartent du solde actuel.</span>
+                    <span style={{display:"block",fontSize:13,fontWeight:700,color:T.text}}>Remettre à 100 % les barres concernées</span>
+                    <span style={{display:"block",fontSize:11,color:T.sub,marginTop:2,lineHeight:1.4}}>Nouveau point de départ : les enveloppes qui reçoivent ce revenu repartent de leur solde actuel.</span>
                   </span>
                 </button>
               </>

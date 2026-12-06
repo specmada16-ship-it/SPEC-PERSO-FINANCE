@@ -34,7 +34,7 @@ function unionById(a, b) {
 // nb = soldes, nm = références (max) — modifiés en place.
 //  - revenu normal : la référence ne baisse jamais ; elle monte si le nouveau solde la dépasse.
 //    Si l'enveloppe était vide (solde <= 0) ou sans référence : nouveau cycle → barre à 100 %.
-//  - reset = true (case cochée à l'ajout du revenu) : TOUTES les barres repartent à 100 %.
+//  - reset = true (case cochée à l'ajout du revenu) : les barres des enveloppes qui reçoivent ce revenu repartent à 100 %.
 export function applyIncome(nb, nm, split, amount, envIds, reset) {
   Object.entries(split || {}).forEach(([k, p]) => {
     if (!p) return;
@@ -42,7 +42,13 @@ export function applyIncome(nb, nm, split, amount, envIds, reset) {
     nb[k] = prev + (amount * p) / 100;
     nm[k] = prev <= 0 || !nm[k] ? nb[k] : Math.max(nm[k], nb[k]);
   });
-  if (reset) (envIds || []).forEach((id) => { nm[id] = Math.max(0, nb[id] || 0); });
+  // Seules les enveloppes qui reçoivent une part de CE revenu repartent à 100 %
+  if (reset)
+    Object.entries(split || {}).forEach(([k, p]) => {
+      if (!p) return;
+      if (envIds && envIds.length && !envIds.includes(k)) return;
+      nm[k] = Math.max(0, nb[k] || 0);
+    });
 }
 
 // Enveloppe débitée directement par une transaction (urgence, utilisation d'un sinking fund).
