@@ -15,9 +15,9 @@ function useIsDesktop() {
   return isDesktop;
 }
 
-const DARK_THEME  = { bg:"#020303", card:"#060E08", card2:"#0A1A0C", border:"#122416", text:"#E8FFD4", accent:"#B4FF00", accentD:"#A6FF1A", green:"#5FD34A", sub:"#3A6040", muted:"#080F09", accentText:"#B4FF00", accentBtn:"#020303", chipBg:"#B4FF00", chipText:"#020303", isDark:true };
+const DARK_THEME  = { bg:"#020303", card:"#060E08", card2:"#0A1A0C", border:"#122416", text:"#E8FFD4", accent:"#B4FF00", accentD:"#A6FF1A", green:"#5FD34A", sub:"#3A6040", muted:"#080F09", accentText:"#B4FF00", accentBtn:"#020303", chipBg:"#B4FF00", chipText:"#020303", danger:"#F87171", warn:"#FBBF24", greenText:"#5FD34A", isDark:true };
 // Light: accent only on CTA buttons/borders, accentText for readable colored labels (#2D6A00 = AAA contrast on white)
-const LIGHT_THEME = { bg:"#F2F2ED", card:"#FFFFFF", card2:"#EBEBEB", border:"#DDDDD6", text:"#141411", accent:"#C4F013", accentD:"#B8E800", green:"#C4F013", sub:"#888884", muted:"#E8E8E0", accentText:"#141411", accentBtn:"#141411", chipBg:"#0A0A0A", chipText:"#C4F013", isDark:false };
+const LIGHT_THEME = { bg:"#F2F2ED", card:"#FFFFFF", card2:"#EBEBEB", border:"#DDDDD6", text:"#141411", accent:"#C4F013", accentD:"#B8E800", green:"#C4F013", sub:"#62625D", muted:"#E8E8E0", accentText:"#141411", accentBtn:"#141411", chipBg:"#0A0A0A", chipText:"#C4F013", danger:"#B91C1C", warn:"#92400E", greenText:"#2F7A18", isDark:false };
 // Light theme — strictly Krew palette: #F2F2ED #FFFFFF #C4F013 #141411 #030302
 // accent ONLY as background — text on accent always #141411 (black)
 // T is a mutable reference updated at runtime — components read T directly
@@ -26,9 +26,15 @@ const THEME_KEY = "sf_theme";
 // ─── SEUILS ───────────────────────────────────────────────────────────────────
 // envTextColor: neon colors unreadable on white — in light mode return #141411 (black)
 function envTextColor(hexColor) {
-  if (!T.isDark) {
-    const neons = ["#B4FF00","#A6FF1A","#C4F013","#B8E800","#5FD34A","#34D399"];
-    if (neons.includes(hexColor)) return "#141411";
+  if (!T.isDark && typeof hexColor === "string" && /^#[0-9a-fA-F]{6}$/.test(hexColor)) {
+    // Mode clair : on fonce toute couleur trop claire pour rester lisible sur fond blanc
+    const ch = [1,3,5].map(i => parseInt(hexColor.slice(i,i+2),16)/255).map(v => v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+    const lum = 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2];
+    if (lum > 0.16) {
+      const k = lum > 0.5 ? 0.12 : 0.5; // néons / jaunes : presque noir ; couleurs moyennes : assombries
+      const d = [1,3,5].map(i => Math.round(parseInt(hexColor.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
+      return "#"+d;
+    }
   }
   return hexColor;
 }
@@ -214,7 +220,7 @@ function IconBtn({ kind, onClick, label }) {
   return (
     <button onClick={onClick} aria-label={label} title={label}
       style={{width:30,height:30,borderRadius:9,border:`1px solid ${danger?"#F8717150":T.border}`,background:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0,flexShrink:0}}>
-      {danger?<IconTrash size={16} color="#F87171"/>:<IconEdit size={16} color={T.sub}/>}
+      {danger?<IconTrash size={16} color={T.danger}/>:<IconEdit size={16} color={T.sub}/>}
     </button>
   );
 }
@@ -287,7 +293,7 @@ function LicenseScreen({ onUnlock }) {
             />
 
             {error && (
-              <div style={{fontSize:12,color:"#F87171",marginBottom:12,textAlign:"center"}}>{error}</div>
+              <div style={{fontSize:12,color:T.danger,marginBottom:12,textAlign:"center"}}>{error}</div>
             )}
 
             <button onClick={check} style={{width:"100%",padding:"14px 0",borderRadius:12,border:"none",background:"#B4FF00",color:"#020303",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:20}}>
@@ -549,7 +555,7 @@ function LineChart({ txs, filter, offset, onOffsetChange }) {
   const pathD=smoothPath(points);
   const areaD=points.length>1?pathD+` L${toX(points.length-1)},${H} L${toX(0)},${H} Z`:"";
   const chartStroke=T.isDark?T.accentText:T.accent;
-  const chartLabel=T.isDark?T.sub:"#555550";
+  const chartLabel=T.isDark?T.sub:"#A8A8A2";
   const step=Math.max(1,Math.ceil(points.length/5));
 
   function handleInteract(e){
@@ -724,7 +730,7 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
         <div onClick={()=>{ if(swipeX<0){swClose();return;} setOpen(!open); }}
           style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",cursor:"pointer",borderBottom:(!last||open)?`1px solid ${T.border}`:"none"}}>
           <div style={{width:42,height:42,borderRadius:13,background:isInc?T.isDark?"#061510":T.card2:(env?.bg||T.muted),display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>
-            {isInc?<Glyph v={rule?.icon} size={20} color={T.text}/>:<Ic n="cash" size={20} color={T.text}/>}
+            {isInc?<Glyph v={rule?.icon} size={20} color={T.text}/>:<Ic n="cash" size={20} color={env?env.color:T.text}/>}
           </div>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
@@ -737,13 +743,13 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
               {tx.recur&&tx.recur!=="none"&&<span style={{color:T.accentText,display:"inline-flex"}}><Ic n="repeat" size={13}/></span>}
             </div>
           </div>
-          <div style={{fontSize:15,fontWeight:800,color:isInc?T.accentText:"#F87171",flexShrink:0,fontFamily:"monospace"}}>{isInc?"+":"−"}{fmt(tx.amount)}</div>
+          <div style={{fontSize:15,fontWeight:800,color:isInc?T.accentText:T.danger,flexShrink:0,fontFamily:"monospace"}}>{isInc?"+":"−"}{fmt(tx.amount)}</div>
         </div>
         {open&&(
           <div style={{background:T.card2,padding:"10px 16px",borderBottom:`1px solid ${T.border}`}}>
             {tx.note&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}><IcText n="note" size={13}>{tx.note}</IcText></div>}
             {tx.fallbackCovered>0&&<div style={{fontSize:12,color:T.sub,marginBottom:6}}>→ {fmt(tx.fallbackCovered)} payés par {envelopes.find(e=>e.id===tx.fallbackEnvId)?.label||"une autre enveloppe"}</div>}
-            {tx.borrowed>0&&<div style={{fontSize:12,color:"#F87171",marginBottom:6}}><IcText n="card" size={13}>{fmt(tx.borrowed)} empruntés{tx.lender?` à ${tx.lender}`:""}</IcText></div>}
+            {tx.borrowed>0&&<div style={{fontSize:12,color:T.danger,marginBottom:6}}><IcText n="card" size={13}>{fmt(tx.borrowed)} empruntés{tx.lender?` à ${tx.lender}`:""}</IcText></div>}
             {isInc&&rule&&<div style={{fontSize:12,marginBottom:6}}>{Object.entries(rule.split).filter(([,p])=>p>0).map(([k,p])=>{ const e=envelopes.find(x=>x.id===k); return <span key={k} style={{marginRight:8,color:e?.color}}>{e?.label} {fmt(tx.amount*p/100)}</span>; })}</div>}
             {tx.recur&&tx.recur!=="none"&&<div style={{fontSize:12,color:T.accentText,marginBottom:6}}><IcText n="repeat" size={13}>{RECUR_OPTIONS.find(r=>r.id===tx.recur)?.label}</IcText></div>}
           </div>
@@ -784,10 +790,10 @@ function RecurRow({ re, subcats, envelopes, onPay, onToggle, onDelete }) {
               <span>· {RECUR_OPTIONS.find(r=>r.id===re.period)?.label}</span>
             </div>
           </div>
-          <div style={{fontSize:17,fontWeight:800,color:"#F87171",marginLeft:8}}>{fmt(re.amount)}</div>
+          <div style={{fontSize:17,fontWeight:800,color:T.danger,marginLeft:8}}>{fmt(re.amount)}</div>
         </div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-          <div style={{fontSize:12,color:overdue?"#F87171":urgent?"#FBBF24":T.sub}}>
+          <div style={{fontSize:12,color:overdue?T.danger:urgent?T.warn:T.sub}}>
             {overdue?`En retard de ${Math.abs(days)}j`:days===0?"Aujourd'hui !":urgent?`Dans ${days}j`:`Prochain : ${new Date(re.nextDate).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}`}
           </div>
           {(overdue||urgent)&&<div style={{width:8,height:8,borderRadius:"50%",background:overdue?"#F87171":"#FBBF24"}}/>}
@@ -796,7 +802,7 @@ function RecurRow({ re, subcats, envelopes, onPay, onToggle, onDelete }) {
           <button onClick={handlePay} disabled={!re.active||paid} style={{flex:1,padding:"8px 0",borderRadius:10,border:"none",background:paid?"#34D399":re.active?T.accent:T.muted,color:paid?"#020303":re.active?T.accentBtn:T.sub,fontSize:12,fontWeight:700,cursor:re.active?"pointer":"default",transition:"all .2s"}}>
             {paid?"Payé !":"Payer maintenant"}
           </button>
-          <button onClick={()=>onToggle(re.id)} style={{padding:"8px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:re.active?"#FBBF24":T.sub,fontSize:11,fontWeight:600,cursor:"pointer"}}>
+          <button onClick={()=>onToggle(re.id)} style={{padding:"8px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:"none",color:re.active?T.warn:T.sub,fontSize:11,fontWeight:600,cursor:"pointer"}}>
             {re.active?"Pause":"Activer"}
           </button>
         </div>
@@ -929,8 +935,8 @@ function SplitEditor({ ruleKey, rule, envelopes, setIncomeRules }) {
     <div style={{background:T.card,borderRadius:12,padding:"12px 14px",border:`1px solid ${T.border}`,marginBottom:8}}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
         <Glyph v={rule.icon} size={16}/>
-        <span style={{fontSize:13,fontWeight:700,color:rule.color}}>{rule.label}</span>
-        <span style={{marginLeft:"auto",fontSize:12,fontWeight:700,color:valid?"#34D399":"#F87171"}}>{Math.round(total)}% / 100%</span>
+        <span style={{fontSize:13,fontWeight:700,color:envTextColor(rule.color)}}>{rule.label}</span>
+        <span style={{marginLeft:"auto",fontSize:12,fontWeight:700,color:valid?(T.isDark?"#34D399":T.greenText):T.danger}}>{Math.round(total)}% / 100%</span>
       </div>
       {envelopes.map(env=>(
         <div key={env.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
@@ -985,7 +991,7 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
         <div>
           <div style={{fontSize:14,fontWeight:700,color:T.text}}><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Glyph v={fund.icon} size={16}/>{fund.label}</span></div>
           {monthsLeft&&pct<100&&<div style={{fontSize:11,color:T.sub,marginTop:2}}>~{monthsLeft} mois restants</div>}
-          {isGoalReached&&<div style={{fontSize:11,color:"#5FD34A",marginTop:2,fontWeight:600}}>Objectif atteint</div>}
+          {isGoalReached&&<div style={{fontSize:11,color:T.greenText,marginTop:2,fontWeight:600}}>Objectif atteint</div>}
         </div>
       </div>
 
@@ -1013,13 +1019,13 @@ function SinkingCard({ fund, onDelete, onAdd, onUse, tresorerie, totalAlloue }) 
               {addFeedback?"✓":"+"}
             </button>
           </div>
-          {errMsg&&<div style={{fontSize:11,color:"#F87171",marginBottom:6}}>{errMsg}</div>}
+          {errMsg&&<div style={{fontSize:11,color:T.danger,marginBottom:6}}>{errMsg}</div>}
         </>
       )}
 
       {/* Bouton Utiliser */}
       <button onClick={()=>{ setUseAmt(String(fund.current)); setUseLabel(fund.label); setUseModal(true); }}
-        style={{width:"100%",marginTop:pct<100?8:0,padding:"9px 0",borderRadius:10,border:`1px solid ${isGoalReached?T.green:T.border}`,background:isGoalReached?T.card2:"none",color:isGoalReached?T.green:T.sub,fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .2s"}}>
+        style={{width:"100%",marginTop:pct<100?8:0,padding:"9px 0",borderRadius:10,border:`1px solid ${isGoalReached?T.green:T.border}`,background:isGoalReached?T.card2:"none",color:isGoalReached?T.greenText:T.sub,fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .2s"}}>
         {isGoalReached ? "Utiliser ce fond" : "Utiliser partiellement"}
       </button>
 
@@ -1180,7 +1186,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
   const step_id = steps[step] || "welcome";
 
   const [envs, setEnvs] = useState([
-    { id:"survie",       label:"Survie",       color:"#F87171" },
+    { id:"survie",       label:"Survie",       color:T.danger },
     { id:"operationnel", label:"Opérationnel", color:"#34D399" },
     { id:"differable",   label:"Différable",   color:"#94A3B8" },
     { id:"donation",     label:"Donation",     color:"#F59E0B" },
@@ -1317,7 +1323,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                     <input type="file" accept="application/json" style={{display:"none"}} onChange={e=>handleImportFile(e.target.files[0])}/>
                   </label>
                 )}
-                {importErr&&<div style={{fontSize:11,color:"#F87171",marginTop:6}}>{importErr}</div>}
+                {importErr&&<div style={{fontSize:11,color:T.danger,marginTop:6}}>{importErr}</div>}
               </div>
 
               {onCloud&&(
@@ -1381,7 +1387,7 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                   <div style={{width:12,height:12,borderRadius:"50%",background:e.color,flexShrink:0}}/>
                   <input value={e.label} onChange={ev=>setEnvs(p=>p.map((x,j)=>j===i?{...x,label:ev.target.value}:x))}
                     style={{...inp,flex:1,padding:"10px 12px",fontSize:14}}/>
-                  <button onClick={()=>setEnvs(p=>p.filter((_,j)=>j!==i))} style={{background:T.isDark?"#1A0808":"#FEE2E2",border:"none",color:"#F87171",borderRadius:8,width:34,height:34,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,flexShrink:0}}><IconTrash size={17} color="#F87171"/></button>
+                  <button onClick={()=>setEnvs(p=>p.filter((_,j)=>j!==i))} style={{background:T.isDark?"#1A0808":"#FEE2E2",border:"none",color:T.danger,borderRadius:8,width:34,height:34,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,flexShrink:0}}><IconTrash size={17} color={T.danger}/></button>
                 </div>
               ))}
               <div style={{display:"flex",gap:8,marginTop:8,alignItems:"center"}}>
@@ -1409,14 +1415,14 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                   <div key={e.id} style={{marginBottom:16}}>
                     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
                       <div style={{width:8,height:8,borderRadius:"50%",background:e.color}}/>
-                      <span style={{fontSize:13,fontWeight:700,color:e.color}}>{e.label}</span>
+                      <span style={{fontSize:13,fontWeight:700,color:envTextColor(e.color)}}>{e.label}</span>
                     </div>
                     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
                       {items.map((lbl,li)=>(
                         <div key={li} style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:20,background:T.card,border:`1px solid ${T.border}`}}>
                           <span style={{fontSize:12,color:"#E8FFD4"}}>{lbl}</span>
                           <button onClick={()=>setSubcatMap(m=>({...m,[e.id]:items.filter((_,j)=>j!==li)}))}
-                            style={{background:"none",border:"none",color:"#F87171",cursor:"pointer",padding:0,fontSize:13,lineHeight:1}}>×</button>
+                            style={{background:"none",border:"none",color:T.danger,cursor:"pointer",padding:0,fontSize:13,lineHeight:1}}>×</button>
                         </div>
                       ))}
                     </div>
@@ -1448,8 +1454,8 @@ function OnboardingScreen({ onComplete, prefillName="", onCloud=null }) {
                       <Glyph v={r.icon} size={20}/>
                       <input value={r.label} onChange={e=>setRules(p=>p.map((x,i)=>i===ri?{...x,label:e.target.value}:x))}
                         style={{...inp,flex:1,padding:"6px 10px",fontSize:14,fontWeight:700}}/>
-                      <span style={{fontSize:11,fontWeight:700,color:valid?"#34D399":"#F87171",flexShrink:0}}>{Math.round(total)}%</span>
-                      {rules.length>1&&<button onClick={()=>setRules(p=>p.filter((_,i)=>i!==ri))} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",flexShrink:0}}><IconTrash size={17} color="#F87171"/></button>}
+                      <span style={{fontSize:11,fontWeight:700,color:valid?(T.isDark?"#34D399":T.greenText):T.danger,flexShrink:0}}>{Math.round(total)}%</span>
+                      {rules.length>1&&<button onClick={()=>setRules(p=>p.filter((_,i)=>i!==ri))} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",flexShrink:0}}><IconTrash size={17} color={T.danger}/></button>}
                     </div>
                     {allE.map(e=>(
                       <div key={e.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
@@ -1618,8 +1624,8 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
                 </div>
                 <div style={{fontSize:11,color:"#3A6040",marginBottom:6}}>{preset.desc}</div>
                 <div style={{display:"flex",gap:12}}>
-                  <span style={{fontSize:11,color:"#FBBF24"}}><Dot c="#FBBF24"/> {new Intl.NumberFormat("fr-FR").format(preset.alerte)}</span>
-                  <span style={{fontSize:11,color:"#F87171"}}><Dot c="#F87171"/> {new Intl.NumberFormat("fr-FR").format(preset.blocage)}</span>
+                  <span style={{fontSize:11,color:T.warn}}><Dot c="#FBBF24"/> {new Intl.NumberFormat("fr-FR").format(preset.alerte)}</span>
+                  <span style={{fontSize:11,color:T.danger}}><Dot c="#F87171"/> {new Intl.NumberFormat("fr-FR").format(preset.blocage)}</span>
                 </div>
               </button>
             );
@@ -1629,12 +1635,12 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
             <div style={{fontSize:13,fontWeight:700,color:cur_seuils.presetId==="custom"?T.accentText:T.text,marginBottom:10}}>Personnalisé</div>
             <div style={{display:"flex",gap:8,marginBottom:10}}>
               <div style={{flex:1}}>
-                <div style={{fontSize:10,color:"#FBBF24",fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>ALERTE</IcText></div>
+                <div style={{fontSize:10,color:T.warn,fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>ALERTE</IcText></div>
                 <input type="number" value={custA} onChange={e=>setCustA(e.target.value)}
                   style={{width:"100%",padding:"8px 10px",borderRadius:8,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:13,outline:"none"}}/>
               </div>
               <div style={{flex:1}}>
-                <div style={{fontSize:10,color:"#F87171",fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>BLOCAGE</IcText></div>
+                <div style={{fontSize:10,color:T.danger,fontWeight:700,marginBottom:4}}><IcText n="alert" size={11} gap={5}>BLOCAGE</IcText></div>
                 <input type="number" value={custB} onChange={e=>setCustB(e.target.value)}
                   style={{width:"100%",padding:"8px 10px",borderRadius:8,border:`1px solid ${T.border}`,background:T.bg,color:T.text,fontSize:13,outline:"none"}}/>
               </div>
@@ -1674,7 +1680,7 @@ function ProfileSettingsOverlay({ ps_pid, profiles, pid, setLang, setCurrency, s
                 <span style={{flex:1}}>ENVELOPPE</span><span style={{width:92,textAlign:"right"}}>AFFICHÉ</span><span style={{width:92,textAlign:"right"}}>HISTORIQUE</span>
               </div>
               {audit.rows.map(r=>(
-                <div key={r.id} style={{display:"flex",alignItems:"center",fontSize:13,padding:"7px 0",borderBottom:`1px solid ${T.border}`,color:r.shown===r.calc?T.sub:"#FBBF24",fontWeight:r.shown===r.calc?500:800}}>
+                <div key={r.id} style={{display:"flex",alignItems:"center",fontSize:13,padding:"7px 0",borderBottom:`1px solid ${T.border}`,color:r.shown===r.calc?T.sub:T.warn,fontWeight:r.shown===r.calc?500:800}}>
                   <span style={{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.label}</span>
                   <span style={{width:92,textAlign:"right"}}>{fmt(r.shown)}</span>
                   <span style={{width:92,textAlign:"right"}}>{fmt(r.calc)}</span>
@@ -1726,9 +1732,9 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
       <div style={{width:"100%",maxWidth:430,maxHeight:"92vh",overflowY:"auto",background:T.card,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,padding:"24px 20px 8px"}}>
 
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
-          <span style={{color:"#F87171",display:"inline-flex"}}><Ic n="alert" size={24}/></span>
+          <span style={{color:T.danger,display:"inline-flex"}}><Ic n="alert" size={24}/></span>
           <div>
-            <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}>Solde insuffisant</div>
+            <div style={{fontSize:16,fontWeight:800,color:T.danger}}>Solde insuffisant</div>
             <div style={{fontSize:12,color:T.sub}}>{envLabel} — {fmt(Math.max(0,currentBal))} disponible</div>
           </div>
         </div>
@@ -1738,7 +1744,7 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
           {row(`Solde ${envLabel}`, Math.max(0,currentBal))}
           <div style={{borderTop:`1px solid ${T.border}`,paddingTop:6,display:"flex",justifyContent:"space-between"}}>
             <span style={{fontSize:12,color:T.sub}}>Manque</span>
-            <span style={{fontSize:14,fontWeight:800,color:"#F87171"}}>{fmt(shortage)}</span>
+            <span style={{fontSize:14,fontWeight:800,color:T.danger}}>{fmt(shortage)}</span>
           </div>
         </div>
 
@@ -1755,9 +1761,9 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
                     style={{padding:"11px 14px",borderRadius:12,border:`1.5px solid ${active?e.color:T.border}`,background:active?T.card2:T.bg,cursor:"pointer",textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                     <div style={{display:"flex",alignItems:"center",gap:8}}>
                       <div style={{width:8,height:8,borderRadius:"50%",background:e.color}}/>
-                      <span style={{fontSize:13,fontWeight:700,color:active?e.color:T.text}}>{e.label}</span>
+                      <span style={{fontSize:13,fontWeight:700,color:active?envTextColor(e.color):T.text}}>{e.label}</span>
                     </div>
-                    <span style={{fontSize:12,fontWeight:700,color:active?e.color:T.sub}}>{fmt(bal[e.id]||0)}</span>
+                    <span style={{fontSize:12,fontWeight:700,color:active?envTextColor(e.color):T.sub}}>{fmt(bal[e.id]||0)}</span>
                   </button>
                 );
               })}
@@ -1769,7 +1775,7 @@ function OverdraftModal({ overdraft, envelopes, bal, fmt, onCancel, onConfirm })
           <div style={{fontSize:11,fontWeight:700,color:T.sub,letterSpacing:1.5,marginBottom:8}}>RÉPARTITION</div>
           {sp.fallbackCovered>0&&row(`${fbEnv?.label||"Autre enveloppe"} paie`, sp.fallbackCovered)}
           {sp.baseCovered>0&&row(`${envLabel} paie`, sp.baseCovered)}
-          {sp.borrowed>0&&row("Emprunté (dette)", sp.borrowed, "#F87171")}
+          {sp.borrowed>0&&row("Emprunté (dette)", sp.borrowed, T.danger)}
         </div>
 
         {sp.borrowed>0&&(
@@ -1821,9 +1827,9 @@ function RepayModal({ debt, envelopes, bal, fmt, onCancel, onConfirm }) {
                 style={{padding:"11px 14px",borderRadius:12,border:`1.5px solid ${active?e.color:T.border}`,background:active?T.card2:T.bg,cursor:enough?"pointer":"not-allowed",opacity:enough?1:0.45,textAlign:"left",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8}}>
                   <div style={{width:8,height:8,borderRadius:"50%",background:e.color}}/>
-                  <span style={{fontSize:13,fontWeight:700,color:active?e.color:T.text}}>{e.label}</span>
+                  <span style={{fontSize:13,fontWeight:700,color:active?envTextColor(e.color):T.text}}>{e.label}</span>
                 </div>
-                <span style={{fontSize:12,fontWeight:700,color:active?e.color:T.sub}}>{fmt(bal[e.id]||0)}</span>
+                <span style={{fontSize:12,fontWeight:700,color:active?envTextColor(e.color):T.sub}}>{fmt(bal[e.id]||0)}</span>
               </button>
             );
           })}
@@ -1989,7 +1995,7 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
     : cloud.status === "offline" ? "Hors ligne"
     : cloud.status === "error" ? "Erreur de synchronisation"
     : cloud.lastAt ? "À jour" : "En attente";
-  const statusColor = cloud.status === "error" ? "#F87171" : cloud.status === "offline" ? "#FBBF24" : T.accentText;
+  const statusColor = cloud.status === "error" ? T.danger : cloud.status === "offline" ? T.warn : T.accentText;
   const lastTxt = cloud.lastAt ? new Date(cloud.lastAt).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) : "—";
 
   const primaryBtn = { width:"100%", padding:"14px 0", borderRadius:14, border:"none", background:T.accent, color:T.accentBtn, fontSize:15, fontWeight:800, cursor:"pointer", marginBottom:10 };
@@ -2048,12 +2054,12 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
                       {members.map(m=>(
                         <div key={m.user_id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"8px 0",borderTop:`1px solid ${T.border}`}}>
                           <span style={{fontSize:13,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>{m.email}</span>
-                          <button onClick={()=>dropMember(m.user_id)} disabled={shareBusy} style={{background:"none",border:"1px solid #F8717140",color:"#F87171",borderRadius:10,padding:"6px 12px",fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Retirer</button>
+                          <button onClick={()=>dropMember(m.user_id)} disabled={shareBusy} style={{background:"none",border:"1px solid #F8717140",color:T.danger,borderRadius:10,padding:"6px 12px",fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>Retirer</button>
                         </div>
                       ))}
                     </div>
                   )}
-                  {shareMsg && <div style={{fontSize:12,color:"#F87171",marginTop:10,lineHeight:1.5}}>{shareMsg}</div>}
+                  {shareMsg && <div style={{fontSize:12,color:T.danger,marginTop:10,lineHeight:1.5}}>{shareMsg}</div>}
                 </>
               ) : (
                 <div style={{fontSize:12,color:T.sub}}>Aucun profil à toi à partager pour l'instant.</div>
@@ -2070,11 +2076,11 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
                 onKeyDown={e=>{ if(e.key==="Enter") join(); }}
                 style={{...field,fontFamily:"monospace",letterSpacing:2}}/>
               <button onClick={join} disabled={joinBusy} style={{...primaryBtn,marginBottom:0,opacity:joinBusy?0.6:1}}>{joinBusy ? "…" : "Rejoindre"}</button>
-              {joinMsg && <div style={{fontSize:12,color:"#F87171",marginTop:10,lineHeight:1.5}}>{joinMsg}</div>}
+              {joinMsg && <div style={{fontSize:12,color:T.danger,marginTop:10,lineHeight:1.5}}>{joinMsg}</div>}
             </div>
 
             <button onClick={onClose} style={ghostBtn}>Fermer</button>
-            <button onClick={doSignOut} style={{...ghostBtn,color:"#F87171",border:"1px solid #F8717140",marginBottom:6}}>Se déconnecter</button>
+            <button onClick={doSignOut} style={{...ghostBtn,color:T.danger,border:"1px solid #F8717140",marginBottom:6}}>Se déconnecter</button>
             <div style={{fontSize:11,color:T.sub,lineHeight:1.5}}>
               Tes données restent sur cet appareil. Si quelqu'un se connecte ensuite avec un autre compte sur ce même téléphone, elles seraient envoyées sur son compte.
             </div>
@@ -2095,7 +2101,7 @@ function CloudScreen({ cloud, profiles, onSync, onJoined, onClose }) {
             <input type="password" value={pwd} onChange={e=>setPwd(e.target.value)} placeholder="Mot de passe (6 caractères min.)" autoComplete={mode==="signup"?"new-password":"current-password"} style={field}
               onKeyDown={e=>{ if(e.key==="Enter") submit(); }}/>
 
-            {msg && <div style={{fontSize:12,color:/créé|Ouvre/.test(msg)?T.accentText:"#F87171",marginBottom:12,lineHeight:1.5}}>{msg}</div>}
+            {msg && <div style={{fontSize:12,color:/créé|Ouvre/.test(msg)?T.accentText:T.danger,marginBottom:12,lineHeight:1.5}}>{msg}</div>}
 
             <button onClick={submit} disabled={busy} style={{...primaryBtn,opacity:busy?0.6:1}}>
               {busy ? "…" : mode==="signup" ? "Créer mon compte" : "Me connecter"}
@@ -2477,7 +2483,7 @@ export default function App() {
     .reduce((a,e)=>a+(bal[e.id]||0), 0);
   const amt = parseFloat(amount)||0;
 
-  let sColor=T.isDark?"#34D399":T.green,sBg=T.isDark?"#061510":"#EEFFD0",sMsg="Situation stable";
+  let sColor=T.isDark?"#34D399":T.greenText,sBg=T.isDark?"#061510":"#EEFFD0",sMsg="Situation stable";
   if(disponible<=SEUILS.blocage){sColor=T.isDark?"#F87171":"#B91C1C";sBg=T.isDark?"#1A0808":"#FBBFBF";sMsg="Blocage — Survie uniquement";}
   else if(disponible<=SEUILS.alerte){sColor=T.isDark?"#FBBF24":"#92400E";sBg=T.isDark?"#141005":"#FDE68A";sMsg="Alerte — Relancer un client";}
 
@@ -3011,11 +3017,11 @@ export default function App() {
                   </label>
 
                   {profiles.length>1&&activeId!==p.id&&(
-                    <button onClick={e=>{e.stopPropagation();deleteProfile(p.id);}} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:"2px 4px",display:"flex",flexShrink:0}}><IconTrash size={18} color="#F87171"/></button>
+                    <button onClick={e=>{e.stopPropagation();deleteProfile(p.id);}} aria-label="Supprimer" style={{background:"none",border:"none",cursor:"pointer",padding:"2px 4px",display:"flex",flexShrink:0}}><IconTrash size={18} color={T.danger}/></button>
                   )}
                 </div>
                 {importMsg&&p.id===activeId&&(
-                  <div style={{fontSize:11,color:importMsg.startsWith("✓")?T.accentText:"#F87171",marginBottom:10,paddingLeft:4,fontWeight:600}}>{importMsg}</div>
+                  <div style={{fontSize:11,color:importMsg.startsWith("✓")?T.accentText:T.danger,marginBottom:10,paddingLeft:4,fontWeight:600}}>{importMsg}</div>
                 )}
               </div>
             ))}
@@ -3091,7 +3097,7 @@ export default function App() {
                 <span style={{fontSize:13,fontWeight:700,color:T.text}}>{activeProfile?.name}</span>
                 <span style={{fontSize:11,color:T.sub}}>▾</span>
               </button>
-              <div onClick={()=>cloudEnabled&&setShowCloud(true)} style={{fontSize:11,color:cloud.user&&cloud.status==="error"?"#F87171":T.sub,letterSpacing:1,cursor:cloudEnabled?"pointer":"default"}}>
+              <div onClick={()=>cloudEnabled&&setShowCloud(true)} style={{fontSize:11,color:cloud.user&&cloud.status==="error"?T.danger:T.sub,letterSpacing:1,cursor:cloudEnabled?"pointer":"default"}}>
                 {cloudEnabled
                   ? (cloud.user
                       ? (cloud.status==="syncing"?"synchro…":cloud.status==="offline"?"hors ligne":cloud.status==="error"?"erreur":"synchronisé")
@@ -3101,14 +3107,14 @@ export default function App() {
             </div>
 
             <div style={{fontSize:11,color:T.sub,letterSpacing:2,fontWeight:700,marginBottom:6}}>SOLDE DISPONIBLE</div>
-            <div style={{fontSize:46,fontWeight:900,letterSpacing:-2,lineHeight:1,marginBottom:6,color:disponible<=SEUILS.blocage?"#F87171":disponible<=SEUILS.alerte?T.accentText:T.text}}>{fmt(disponible)}</div>
+            <div style={{fontSize:46,fontWeight:900,letterSpacing:-2,lineHeight:1,marginBottom:6,color:disponible<=SEUILS.blocage?T.danger:disponible<=SEUILS.alerte?T.accentText:T.text}}>{fmt(disponible)}</div>
             <div style={{fontSize:13,color:T.sub}}>Trésorerie : <span style={{color:T.accentText,fontWeight:700}}>{fmt(bal.tresorerie||0)}</span></div>
           </div>
           <div style={{padding:"16px 16px 0"}}>
             {disponible<=SEUILS.alerte&&(
               <div style={{background:sBg,border:`1px solid ${sColor}40`,borderRadius:12,padding:"10px 14px",marginBottom:16}}>
                 <div style={{fontSize:13,color:sColor,fontWeight:700}}>{sMsg}</div>
-                <div style={{fontSize:12,color:sColor+"AA"}}>Seuil : {fmt(disponible<=SEUILS.blocage?SEUILS.blocage:SEUILS.alerte)}</div>
+                <div style={{fontSize:12,color:T.isDark?sColor+"AA":sColor}}>Seuil : {fmt(disponible<=SEUILS.blocage?SEUILS.blocage:SEUILS.alerte)}</div>
               </div>
             )}
 
@@ -3176,7 +3182,7 @@ export default function App() {
                       <div style={{background:TRES_INNER,borderRadius:10,padding:"10px 12px",marginBottom:10,display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
                         <div>
                           <div style={{fontSize:10,color:TRES_SUB,fontWeight:700,letterSpacing:1,marginBottom:2}}>ALLOUÉ SF</div>
-                          <div style={{fontSize:14,fontWeight:800,color:"#F87171"}}>{fmt(totalAlloue)}</div>
+                          <div style={{fontSize:14,fontWeight:800,color:T.danger}}>{fmt(totalAlloue)}</div>
                         </div>
                         <div>
                           <div style={{fontSize:10,color:TRES_SUB,fontWeight:700,letterSpacing:1,marginBottom:2}}>DISPONIBLE SF</div>
@@ -3211,7 +3217,7 @@ export default function App() {
             {(
               <div style={{marginBottom:16}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8}}>
-                  <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5}}>DETTES{debts.length>0&&<span style={{marginLeft:8,fontSize:13,fontWeight:800,color:"#F87171",fontFamily:"monospace",letterSpacing:0}}>{fmt(totalDebt)}</span>}</div>
+                  <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5}}>DETTES{debts.length>0&&<span style={{marginLeft:8,fontSize:13,fontWeight:800,color:T.danger,fontFamily:"monospace",letterSpacing:0}}>{fmt(totalDebt)}</span>}</div>
                   <button onClick={()=>setAddDebtOpen(true)} style={{background:"none",border:"none",color:T.accentText,fontSize:12,fontWeight:700,cursor:"pointer",padding:0}}>+ Ajouter</button>
                 </div>
                 {debts.length>0&&<div style={{background:T.card,borderRadius:16,overflow:"hidden",border:`1px solid ${T.border}`}}>
@@ -3222,7 +3228,7 @@ export default function App() {
                       <div key={d.tx.id} style={{padding:"12px 16px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
                         <div style={{display:"flex",alignItems:"baseline",gap:10}}>
                           <div style={{flex:1,minWidth:0,fontSize:14,fontWeight:600,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.tx.lender||"Emprunt"}</div>
-                          <div style={{fontSize:15,fontWeight:800,color:"#F87171",fontFamily:"monospace",flexShrink:0}}>{fmt(d.left)}</div>
+                          <div style={{fontSize:15,fontWeight:800,color:T.danger,fontFamily:"monospace",flexShrink:0}}>{fmt(d.left)}</div>
                         </div>
                         <div style={{display:"flex",alignItems:"center",gap:10,marginTop:6}}>
                           <div style={{flex:1,minWidth:0}}>
@@ -3267,16 +3273,16 @@ export default function App() {
               {[["expense","Dépense","#F87171"],["income","Revenu",T.isDark?"#34D399":"#030302"]].map(([m,lbl,c])=>(
                 <button key={m} onClick={()=>setAddMode(m)} style={{flex:1,padding:"9px 0",borderRadius:10,border:"none",cursor:"pointer",
                   background:addMode===m?(T.isDark?c+"20":"#C4F013"):"transparent",
-                  color:addMode===m?(T.isDark?c:"#030302"):T.isDark?T.sub:"#03030280",
+                  color:addMode===m?(T.isDark?c:"#030302"):T.isDark?T.sub:"#030302A6",
                   fontSize:14,fontWeight:700,
                   boxShadow:addMode===m?(T.isDark?`inset 0 0 0 1.5px ${c}60`:"0 1px 4px #00000020"):"none"}}>{lbl}</button>
               ))}
             </div>
             {/* Amount */}
             <div style={{textAlign:"center",padding:"6px 0 14px"}}>
-              <div style={{fontSize:10,color:T.isDark?T.sub:"#03030280",letterSpacing:2,fontWeight:700,marginBottom:4}}>MONTANT</div>
-              <div style={{fontSize:48,fontWeight:900,color:amount?(T.isDark?T.text:"#030302"):(T.isDark?T.border:"#03030240"),letterSpacing:-2,lineHeight:1}}>
-                {amount||"0"} <span style={{fontSize:20,color:T.isDark?T.sub:"#03030280",fontWeight:600}}>{currency}</span>
+              <div style={{fontSize:10,color:T.isDark?T.sub:"#030302A6",letterSpacing:2,fontWeight:700,marginBottom:4}}>MONTANT</div>
+              <div style={{fontSize:48,fontWeight:900,color:amount?(T.isDark?T.text:"#030302"):(T.isDark?T.border:"#03030270"),letterSpacing:-2,lineHeight:1}}>
+                {amount||"0"} <span style={{fontSize:20,color:T.isDark?T.sub:"#030302A6",fontWeight:600}}>{currency}</span>
               </div>
             </div>
             {/* Numpad */}
@@ -3285,7 +3291,7 @@ export default function App() {
                 <button key={i} onClick={()=>pressKey(String(k))} style={{padding:"15px 0",fontSize:k==="⌫"?20:22,fontWeight:600,
                   background:k==="⌫"?(T.isDark?T.card:"#C4F013"):(T.isDark?T.card2:"#D4FF1A"),
                   border:`1px solid ${T.isDark?T.border:"#B0DC0060"}`,borderRadius:10,cursor:"pointer",
-                  color:k==="⌫"?"#F87171":(T.isDark?T.text:"#030302")}}>{k}</button>
+                  color:k==="⌫"?T.danger:(T.isDark?T.text:"#030302")}}>{k}</button>
               ))}
             </div>
             {/* Alert banner */}
@@ -3316,7 +3322,7 @@ export default function App() {
             {/* Submit */}
             <button onClick={submit} disabled={!amt||submitFeedback} style={{width:"100%",padding:"14px 0",borderRadius:14,border:"none",cursor:amt?"pointer":"not-allowed",
               background:submitFeedback?"#34D399":!amt?(T.isDark?T.muted:"#B0DC0080"):addMode==="income"?(T.isDark?"linear-gradient(135deg,#5FD34A,#B4FF00)":"#030302"):"linear-gradient(90deg,#DC2626,#F87171)",
-              color:submitFeedback?"#020303":amt?(T.isDark?T.accentBtn:addMode==="income"?"#C4F013":"#fff"):(T.isDark?T.sub:"#03030240"),
+              color:submitFeedback?"#020303":amt?(T.isDark?T.accentBtn:addMode==="income"?"#C4F013":"#fff"):(T.isDark?T.sub:"#03030270"),
               fontSize:16,fontWeight:800,transition:"all .2s"}}>
               {submitFeedback
                 ?(addMode==="income"?"Revenu enregistré !":"Dépense enregistrée !")
@@ -3333,7 +3339,7 @@ export default function App() {
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>TYPE DE REVENU</div>
                 <div style={{display:"flex",gap:6,marginBottom:14}}>
                   {Object.entries(incomeRules).map(([k,r])=>(
-                    <button key={k} onClick={()=>setIT(k)} style={{flex:1,padding:"9px 4px",borderRadius:11,border:`1.5px solid ${incomeType===k?r.color:T.border}`,background:incomeType===k?r.color+"18":T.card,color:incomeType===k?r.color:T.sub,fontSize:11,fontWeight:700,cursor:"pointer"}}><span style={{display:"inline-flex",alignItems:"center",gap:5}}><Glyph v={r.icon} size={14}/>{r.label}</span></button>
+                    <button key={k} onClick={()=>setIT(k)} style={{flex:1,padding:"9px 4px",borderRadius:11,border:`1.5px solid ${incomeType===k?r.color:T.border}`,background:incomeType===k?r.color+"18":T.card,color:incomeType===k?envTextColor(r.color):T.sub,fontSize:11,fontWeight:700,cursor:"pointer"}}><span style={{display:"inline-flex",alignItems:"center",gap:5}}><Glyph v={r.icon} size={14}/>{r.label}</span></button>
                   ))}
                 </div>
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>RENOUVELLEMENT</div>
@@ -3359,7 +3365,7 @@ export default function App() {
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>CATÉGORIE</div>
                 <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14}}>
                   {subcats.map(sc=>{ const env=envelopes.find(e=>e.id===sc.envelopeId); const active=subcatId===sc.id; return (
-                    <button key={sc.id} onClick={()=>setScId(sc.id)} style={{padding:"7px 13px",borderRadius:20,border:`1.5px solid ${active?env?.color||T.border:T.border}`,background:active?(env?.color||T.accent)+"22":T.card,color:active?(env?.color||T.accent):T.sub,fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:5}}>
+                    <button key={sc.id} onClick={()=>setScId(sc.id)} style={{padding:"7px 13px",borderRadius:20,border:`1.5px solid ${active?env?.color||T.border:T.border}`,background:active?(env?.color||T.accent)+"22":T.card,color:active?envTextColor(env?.color||T.accent):T.sub,fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:5}}>
                       <span style={{width:7,height:7,borderRadius:"50%",background:env?.color||T.sub,display:"inline-block",flexShrink:0}}/>{sc.label}
                     </button>
                   );})}
@@ -3402,7 +3408,7 @@ export default function App() {
               </div>
             </div>
             {(hDateFrom||hDateTo)&&(
-              <button onClick={()=>{ setHDF(""); setHDT(""); }} style={{fontSize:12,color:"#F87171",background:"none",border:"none",cursor:"pointer",padding:0,fontWeight:600,marginBottom:10}}>× Effacer les dates</button>
+              <button onClick={()=>{ setHDF(""); setHDT(""); }} style={{fontSize:12,color:T.danger,background:"none",border:"none",cursor:"pointer",padding:0,fontWeight:600,marginBottom:10}}>× Effacer les dates</button>
             )}
 
             {/* TYPE */}
@@ -3418,7 +3424,7 @@ export default function App() {
             <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:10}}>
               <button onClick={()=>{ setHEnv("all"); setHSC("all"); }} style={{padding:"5px 11px",borderRadius:20,border:`1px solid ${hEnv==="all"?T.chipBg:T.border}`,background:hEnv==="all"?T.chipBg:T.card2,color:hEnv==="all"?T.chipText:T.sub,fontSize:12,fontWeight:600,cursor:"pointer"}}>Toutes</button>
               {envelopes.map(env=>(
-                <button key={env.id} onClick={()=>{ setHEnv(env.id); setHSC("all"); }} style={{padding:"5px 11px",borderRadius:20,border:`1px solid ${hEnv===env.id?env.color:T.border}`,background:hEnv===env.id?env.color+"22":T.card,color:hEnv===env.id?env.color:T.sub,fontSize:12,fontWeight:600,cursor:"pointer"}}>
+                <button key={env.id} onClick={()=>{ setHEnv(env.id); setHSC("all"); }} style={{padding:"5px 11px",borderRadius:20,border:`1px solid ${hEnv===env.id?env.color:T.border}`,background:hEnv===env.id?env.color+"22":T.card,color:hEnv===env.id?envTextColor(env.color):T.sub,fontSize:12,fontWeight:600,cursor:"pointer"}}>
                   <span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:env.color,marginRight:5,verticalAlign:"middle"}}/>{env.label}
                 </button>
               ))}
@@ -3495,7 +3501,7 @@ export default function App() {
           <div style={{padding:"52px 16px 0"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
               <div style={{fontSize:28,fontWeight:800,color:T.text}}>Catégories</div>
-              <button onClick={()=>setShowReset(true)} style={{padding:"6px 12px",borderRadius:10,border:`1px solid #F8717160`,background:T.isDark?"#1A080820":"#FEE2E220",color:"#F87171",fontSize:12,fontWeight:700,cursor:"pointer"}}>
+              <button onClick={()=>setShowReset(true)} style={{padding:"6px 12px",borderRadius:10,border:`1px solid #F8717160`,background:T.isDark?"#1A080820":"#FEE2E220",color:T.danger,fontSize:12,fontWeight:700,cursor:"pointer"}}>
                 Réinitialiser
               </button>
             </div>
@@ -3510,7 +3516,7 @@ export default function App() {
                   </div>
                   <div style={{display:"flex",gap:10}}>
                     <button onClick={()=>setShowReset(false)} style={{flex:1,padding:"11px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.text,fontSize:14,fontWeight:700,cursor:"pointer"}}>Annuler</button>
-                    <button onClick={resetProfile} style={{flex:1,padding:"11px 0",borderRadius:12,border:"none",background:"#F87171",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer"}}>Réinitialiser</button>
+                    <button onClick={resetProfile} style={{flex:1,padding:"11px 0",borderRadius:12,border:"none",background:T.isDark?"#F87171":"#B91C1C",color:T.isDark?"#020303":"#fff",fontSize:14,fontWeight:800,cursor:"pointer"}}>Réinitialiser</button>
                   </div>
                 </div>
               </div>
@@ -3561,7 +3567,7 @@ export default function App() {
                       {!env.system&&(
                       <div style={{display:"flex",gap:8}}>
                         <input value={newScEnv===env.id?newScLabel:""} onChange={e=>{setNSL(e.target.value);setNSE(env.id);}} placeholder={`+ Sous-catégorie ${env.label}`} style={{...inp,flex:1,fontSize:13}} onFocus={()=>setNSE(env.id)}/>
-                        <button onClick={()=>{ if(!newScLabel.trim()||newScEnv!==env.id) return; setSub([...subcats,{id:uid(),label:newScLabel.trim(),envelopeId:env.id}]); setNSL(""); setNSE(""); fbFlash(setASCF); }} style={{padding:"10px 14px",borderRadius:12,border:"none",background:addScFeedback?"#34D399":env.color,color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",flexShrink:0,transition:"all .2s"}}>
+                        <button onClick={()=>{ if(!newScLabel.trim()||newScEnv!==env.id) return; setSub([...subcats,{id:uid(),label:newScLabel.trim(),envelopeId:env.id}]); setNSL(""); setNSE(""); fbFlash(setASCF); }} style={{padding:"10px 14px",borderRadius:12,border:"none",background:addScFeedback?"#34D399":env.color,color:"#141411",fontSize:14,fontWeight:700,cursor:"pointer",flexShrink:0,transition:"all .2s"}}>
                           {addScFeedback?"✓":"+"}
                         </button>
                       </div>
@@ -3608,7 +3614,7 @@ export default function App() {
                       </div>
                     ))}
                     {(()=>{ const tot=Object.values(newIRSplit).reduce((a,v)=>a+(parseFloat(v)||0),0); return (
-                      <div style={{fontSize:11,color:Math.round(tot)===100?T.isDark?"#34D399":T.green:"#F87171",marginTop:4,fontWeight:700}}>{Math.round(tot)}% / 100%</div>
+                      <div style={{fontSize:11,color:Math.round(tot)===100?T.isDark?"#34D399":T.greenText:T.danger,marginTop:4,fontWeight:700}}>{Math.round(tot)}% / 100%</div>
                     ); })()}
                   </div>
                   <button onClick={()=>{
@@ -3642,7 +3648,7 @@ export default function App() {
               <div style={{background:T.card,borderRadius:14,padding:"12px 16px",border:`1px solid ${T.border}`,marginBottom:20,display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                 <div>
                   <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1,marginBottom:3}}>TOTAL / MOIS</div>
-                  <div style={{fontSize:18,fontWeight:800,color:"#F87171"}}>
+                  <div style={{fontSize:18,fontWeight:800,color:T.danger}}>
                     {fmt(recurExp.filter(r=>r.active).reduce((a,r)=>{
                       if(r.period==="weekly") return a+r.amount*4.33;
                       if(r.period==="monthly") return a+r.amount;
@@ -3690,7 +3696,7 @@ export default function App() {
                   const env=envelopes.find(e=>e.id===sc.envelopeId);
                   const active=reScId===sc.id;
                   return (
-                    <button key={sc.id} onClick={()=>setRESC(sc.id)} style={{padding:"5px 10px",borderRadius:20,border:`1.5px solid ${active?env?.color||"#B4FF00":T.border}`,background:active?(env?.color||T.accent)+"22":T.bg,color:active?(env?.color||T.accent):T.sub,fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>
+                    <button key={sc.id} onClick={()=>setRESC(sc.id)} style={{padding:"5px 10px",borderRadius:20,border:`1.5px solid ${active?env?.color||"#B4FF00":T.border}`,background:active?(env?.color||T.accent)+"22":T.bg,color:active?envTextColor(env?.color||T.accent):T.sub,fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>
                       <span style={{width:5,height:5,borderRadius:"50%",background:env?.color||T.sub,display:"inline-block"}}/>{sc.label}
                     </button>
                   );
@@ -3737,7 +3743,7 @@ export default function App() {
             {/* Header */}
             <div style={{background:T.isDark?"#1A0808":"#FEF2F2",borderBottom:"1px solid #2A1010",padding:"20px 20px 16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
-                <div style={{fontSize:16,fontWeight:800,color:"#F87171"}}><IcText n="siren" size={18} gap={8}>Urgence Trésorerie</IcText></div>
+                <div style={{fontSize:16,fontWeight:800,color:T.danger}}><IcText n="siren" size={18} gap={8}>Urgence Trésorerie</IcText></div>
                 <div style={{fontSize:12,color:"#3A6040",marginTop:3}}>Cette action sera tracée dans l'historique.</div>
               </div>
               <button onClick={()=>setUrgencyModal(null)} style={{background:"none",border:"none",color:"#3A6040",fontSize:22,cursor:"pointer"}}>×</button>
@@ -3749,8 +3755,8 @@ export default function App() {
               {urgencyModal.step==="confirm"&&(
                 <>
                   <div style={{background:T.isDark?"#100808":"#FEF2F2",borderRadius:12,padding:"14px",border:"1px solid #2A1010",marginBottom:16,textAlign:"center"}}>
-                    <div style={{marginBottom:6,color:"#F87171"}}><Ic n="alert" size={28}/></div>
-                    <div style={{fontSize:14,fontWeight:700,color:"#F87171",marginBottom:4}}>C'est vraiment une urgence ?</div>
+                    <div style={{marginBottom:6,color:T.danger}}><Ic n="alert" size={28}/></div>
+                    <div style={{fontSize:14,fontWeight:700,color:T.danger,marginBottom:4}}>C'est vraiment une urgence ?</div>
                     <div style={{fontSize:12,color:T.sub,lineHeight:1.5}}>La Trésorerie est ta réserve de sécurité.<br/>Ne l'utilise que si c'est absolument nécessaire.</div>
                   </div>
                   <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:6}}>DESCRIPTION DE L'URGENCE</div>
@@ -3760,7 +3766,7 @@ export default function App() {
                   <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:6}}>MONTANT</div>
                   <input type="number" value={urgencyModal.amt} onChange={e=>setUrgencyModal(u=>({...u,amt:e.target.value}))}
                     placeholder="0"
-                    style={{width:"100%",padding:"11px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:T.bg,color:"#F87171",fontSize:18,fontWeight:800,outline:"none",marginBottom:20,boxSizing:"border-box"}}/>
+                    style={{width:"100%",padding:"11px 12px",borderRadius:10,border:`1px solid ${T.border}`,background:T.bg,color:T.danger,fontSize:18,fontWeight:800,outline:"none",marginBottom:20,boxSizing:"border-box"}}/>
                   <div style={{display:"flex",gap:10}}>
                     <button onClick={()=>setUrgencyModal(null)}
                       style={{flex:1,padding:"13px 0",borderRadius:12,border:`1px solid ${T.border}`,background:"none",color:T.sub,fontSize:14,fontWeight:700,cursor:"pointer"}}>
@@ -3790,7 +3796,7 @@ export default function App() {
                   <>
                     <div style={{background:T.isDark?"#100808":"#FEF2F2",borderRadius:12,padding:"14px",border:"1px solid #2A1010",marginBottom:16}}>
                       <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.2,marginBottom:8}}>RÉÉCRIS CETTE PHRASE</div>
-                      <div style={{fontSize:14,fontWeight:700,color:"#F87171",lineHeight:1.5,userSelect:"none"}}>
+                      <div style={{fontSize:14,fontWeight:700,color:T.danger,lineHeight:1.5,userSelect:"none"}}>
                         {expectedPhrase}
                       </div>
                     </div>
@@ -3802,7 +3808,7 @@ export default function App() {
                       style={{width:"100%",padding:"11px 12px",borderRadius:10,border:`1.5px solid ${phraseOk?"#34D399":phraseInput.length>0?"#F87171":T.border}`,background:T.bg,color:T.text,fontSize:13,outline:"none",marginBottom:16,boxSizing:"border-box",resize:"none",fontFamily:"inherit",lineHeight:1.5}}
                     />
                     {phraseInput.length>0&&!phraseOk&&(
-                      <div style={{fontSize:11,color:"#F87171",marginBottom:12,textAlign:"center"}}>
+                      <div style={{fontSize:11,color:T.danger,marginBottom:12,textAlign:"center"}}>
                         Pas encore correct — vérifie le montant et la description.
                       </div>
                     )}
@@ -3829,7 +3835,7 @@ export default function App() {
                 <>
                   <div style={{textAlign:"center",marginBottom:24}}>
                     <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:4}}>Confirme avec ton code PIN</div>
-                    <div style={{fontSize:12,color:T.sub}}>Montant : <span style={{color:"#F87171",fontWeight:700}}>{fmt(parseFloat(urgencyModal.amt)||0)}</span> — {urgencyModal.label}</div>
+                    <div style={{fontSize:12,color:T.sub}}>Montant : <span style={{color:T.danger,fontWeight:700}}>{fmt(parseFloat(urgencyModal.amt)||0)}</span> — {urgencyModal.label}</div>
                   </div>
                   <div style={{display:"flex",gap:14,justifyContent:"center",marginBottom:28}}>
                     {[0,1,2,3].map(i=>(
