@@ -158,6 +158,8 @@ const ICON_PATHS = {
   note:      <><path d="M5 3h10l4 4v14H5V3z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></>,
   card:      <><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></>,
   check:     <path d="M5 12.5l4.5 4.5L19 7"/>,
+  archive:   <><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9"/><path d="M10 13h4"/></>,
+  undo:      <><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></>,
 };
 // Anciennes icônes enregistrées sous forme d'emoji (données existantes) → nouvelles icônes
 const LEGACY_ICON = { "💰":"cash","💵":"cash","🏠":"home","🎙":"mic","📦":"box","🎵":"music","📷":"camera","🖥":"monitor","✍":"pen","🎬":"film","📱":"phone","🔧":"wrench","🏦":"bank","🎯":"target","💼":"briefcase","🌐":"globe" };
@@ -640,14 +642,14 @@ function EnvBar({ env, balance, maxBalance }) {
 }
 
 // ─── SWIPE DELETE HOOK ────────────────────────────────────────────────────────
-function useSwipeDelete(onDelete) {
+function useSwipeDelete(onDelete, snap) {
   const [swipeX, setSwipeX] = useState(0);
   const [swiping, setSwiping] = useState(false);
   const startX = useRef(0);
   const startY = useRef(0);
   const isHoriz = useRef(false);
-  const OPEN_THRESHOLD = 50;
-  const OPEN_SNAP = 72;
+  const OPEN_SNAP = snap || 72;
+  const OPEN_THRESHOLD = Math.min(50, OPEN_SNAP*0.7);
 
   function onTouchStart(e) {
     startX.current = e.touches[0].clientX;
@@ -714,7 +716,7 @@ function TxRow({ tx, onDelete, subcats, envelopes, incomeRules, last }) {
   const isInc = tx.type === "income";
   const sc = subcats.find(s => s.id === tx.subcatId);
   const env = envelopes.find(e => e.id === sc?.envelopeId);
-  const rule = incomeRules[tx.incomeType];
+  const rule = incomeRules[tx.incomeType] || tx.incomeSnap;
 
   return (
     <div style={{position:"relative",overflow:"hidden"}}>
@@ -889,23 +891,49 @@ function SubcatRow({ sc, env, subcats, setSub, editingSubcat, setESC, editingSub
   );
 }
 
-function IRRow({ k, r, incomeRules, setIR, editingIR, setEIR, editingIRLabel, setEIRL, envelopes }) {
-  const canDelete = Object.keys(incomeRules).length > 1;
-  const sw = useSwipeDelete(()=>{});
-  function doDelete() { setIR(rules=>{ const n={...rules}; delete n[k]; return n; }); }
+const IR_COLORS = ["#F87171","#FBBF24","#34D399","#B4FF00","#60A5FA","#A78BFA","#F472B6","#FB923C","#94A3B8","#2DD4BF"];
+function IRRow({ k, r, incomeRules, setIR, onDeleteRule, editingIR, setEIR, editingIRLabel, setEIRL, envelopes }) {
+  const archived = !!r.archived;
+  const activeCount = Object.values(incomeRules).filter(x=>!x.archived).length;
+  // On garde toujours au moins un type actif : le dernier ne peut être ni archivé ni supprimé
+  const canArchive = archived || activeCount > 1;
+  const canDelete = archived || activeCount > 1;
+  const nBtn = (canArchive?1:0) + (canDelete?1:0);
+  const sw = useSwipeDelete(()=>{}, nBtn*72);
+  const [pick,setPick] = useState(false);
+  const patch = (o) => setIR(rules=>({...rules,[k]:{...rules[k],...o}}));
+  const btn = (bg, onClick, children) => (
+    <div onClick={onClick} style={{width:72,background:bg,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",flexShrink:0}}>{children}</div>
+  );
   return (
-    <div style={{position:"relative",overflow:"hidden",marginBottom:16,borderRadius:8}}>
-      {canDelete&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?72:0,background:"#DC2626",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:sw.isOpen?"0 8px 8px 0":0,overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}} onClick={()=>{sw.close();doDelete();}}><IconTrash size={20} color="#fff"/></div>}
-      <div onTouchStart={canDelete?sw.onTouchStart:undefined} onTouchMove={canDelete?sw.onTouchMove:undefined} onTouchEnd={canDelete?sw.onTouchEnd:undefined} onMouseDown={canDelete?sw.onMouseDown:undefined} onClickCapture={canDelete?sw.onClickCapture:undefined}
-        style={{transform:`translateX(${sw.swipeX}px)`,transition:sw.swiping?"none":"transform .2s ease",position:"relative",zIndex:1}}>
+    <div style={{position:"relative",overflow:"hidden",marginBottom:16,borderRadius:8,opacity:archived?0.7:1}}>
+      {nBtn>0&&<div style={{position:"absolute",right:0,top:0,bottom:0,width:sw.isOpen?nBtn*72:0,display:"flex",overflow:"hidden",transition:sw.swiping?"none":"width .2s ease"}}>
+        {canArchive&&btn(archived?"#16A34A":"#64748B",()=>{sw.close();patch({archived:!archived});},<Ic n={archived?"undo":"archive"} size={20} color="#fff"/>)}
+        {canDelete&&btn("#DC2626",()=>{sw.close();onDeleteRule(k);},<IconTrash size={20} color="#fff"/>)}
+      </div>}
+      <div onTouchStart={nBtn?sw.onTouchStart:undefined} onTouchMove={nBtn?sw.onTouchMove:undefined} onTouchEnd={nBtn?sw.onTouchEnd:undefined} onMouseDown={nBtn?sw.onMouseDown:undefined} onClickCapture={nBtn?sw.onClickCapture:undefined}
+        style={{transform:`translateX(${sw.swipeX}px)`,transition:sw.swiping?"none":"transform .2s ease",position:"relative",zIndex:1,background:T.bg}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-          <Glyph v={r.icon} size={18} color={T.text}/>
+          <button onClick={()=>setPick(v=>!v)} aria-label="Changer l'icône et la couleur" style={{background:pick?T.card2:"none",border:`1px solid ${pick?r.color:"transparent"}`,borderRadius:8,padding:4,cursor:"pointer",display:"flex",color:envTextColor(r.color)}}>
+            <Glyph v={r.icon} size={18}/>
+          </button>
           {editingIR===k?(
-            <input value={editingIRLabel} onChange={e=>setEIRL(e.target.value)} onBlur={()=>{if(editingIRLabel.trim())setIR(rules=>({...rules,[k]:{...rules[k],label:editingIRLabel.trim()}}));setEIR(null);}} onKeyDown={e=>{if(e.key==="Enter")e.target.blur();}} autoFocus style={{flex:1,padding:"3px 6px",borderRadius:6,border:`1px solid ${r.color}60`,background:T.bg,color:T.text,fontSize:14,fontWeight:700,outline:"none"}}/>
+            <input value={editingIRLabel} onChange={e=>setEIRL(e.target.value)} onBlur={()=>{if(editingIRLabel.trim())patch({label:editingIRLabel.trim()});setEIR(null);}} onKeyDown={e=>{if(e.key==="Enter")e.target.blur();}} autoFocus style={{flex:1,padding:"3px 6px",borderRadius:6,border:`1px solid ${r.color}60`,background:T.bg,color:T.text,fontSize:14,fontWeight:700,outline:"none"}}/>
           ):(
-            <span onClick={()=>{setEIR(k);setEIRL(r.label);}} style={{fontSize:14,fontWeight:700,color:T.text,cursor:"pointer",flex:1}}>{r.label}</span>
+            <span onClick={()=>{setEIR(k);setEIRL(r.label);}} style={{fontSize:14,fontWeight:700,color:T.text,cursor:"pointer",flex:1}}>{r.label}{archived&&<span style={{marginLeft:8,fontSize:10,fontWeight:700,color:T.sub,letterSpacing:1}}>TERMINÉ</span>}</span>
           )}
         </div>
+        {pick&&(
+          <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:12,padding:"10px 12px",marginBottom:8}}>
+            <IconPicker value={r.icon} onChange={ic=>patch({icon:ic})}/>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+              {IR_COLORS.map(c=>(
+                <button key={c} onClick={()=>patch({color:c})} aria-label={c}
+                  style={{width:26,height:26,borderRadius:"50%",background:c,border:r.color===c?`3px solid ${T.text}`:`2px solid ${T.border}`,cursor:"pointer",padding:0}}/>
+              ))}
+            </div>
+          </div>
+        )}
         <SplitEditor key={k} ruleKey={k} rule={r} envelopes={envelopes} setIncomeRules={setIR}/>
       </div>
     </div>
@@ -2249,6 +2277,7 @@ export default function App() {
   const [editingPName,setEPN]  = useState("");
   const [editingSubcat,setESC] = useState(null);
   const [editingSubLabel,setESL] = useState("");
+  const [showArchived,setShowArchived] = useState(false);
   const [editingIR,setEIR]     = useState(null);
   const [editingIRLabel,setEIRL] = useState("");
   const [editingColor,setEC]   = useState(null); // id of env being color-edited
@@ -2526,7 +2555,7 @@ export default function App() {
   function submit() {
     if(!amt) return;
     const tx={ id:uid(), date:new Date(txDate).toISOString(), type:addMode, amount:amt, label, note, incomeType, subcatId, recur, ...(addMode==="income"&&resetBars?{resetBars:true}:{}),
-      ...(addMode==="income"&&incomeRules[incomeType]?{split:{...incomeRules[incomeType].split}}:{}) };
+      ...(addMode==="income"&&incomeRules[incomeType]?{split:{...incomeRules[incomeType].split}, incomeSnap:{label:incomeRules[incomeType].label,icon:incomeRules[incomeType].icon,color:incomeRules[incomeType].color,split:{...incomeRules[incomeType].split}}}:{}) };
 
     if(addMode==="income"){
       const rule=incomeRules[incomeType];
@@ -2620,6 +2649,21 @@ export default function App() {
     const remaining = txs.filter(t=>!goneIds.has(t.id));
     setTxs(remaining);
     recalcBal(remaining, gone);
+  }
+
+  // Si le type de revenu sélectionné est archivé ou supprimé, on revient sur un type actif
+  useEffect(()=>{
+    const act=Object.entries(incomeRules).filter(([,r])=>!r.archived).map(([k])=>k);
+    if(act.length && !act.includes(incomeType)) setIT(act[0]);
+  },[incomeRules]);
+
+  // Supprimer un type de revenu : ses revenus gardent nom, icône, couleur et répartition (copie dans chaque transaction)
+  function deleteIncomeRule(k) {
+    const r = incomeRules[k]; if(!r) return;
+    const snap = { label:r.label, icon:r.icon, color:r.color, split:{...r.split} };
+    setTxs(ts=>ts.map(t=>t.type==="income"&&t.incomeType===k
+      ? { ...t, incomeSnap:t.incomeSnap||snap, ...(t.split?{}:{split:{...r.split}}) } : t));
+    setIR(rules=>{ const n={...rules}; delete n[k]; return n; });
   }
 
   // ── Dettes (déduites des transactions) ──────────────────────────────────────
@@ -3338,7 +3382,7 @@ export default function App() {
               <>
                 <div style={{fontSize:10,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:8}}>TYPE DE REVENU</div>
                 <div style={{display:"flex",gap:6,marginBottom:14}}>
-                  {Object.entries(incomeRules).map(([k,r])=>(
+                  {Object.entries(incomeRules).filter(([,r])=>!r.archived).map(([k,r])=>(
                     <button key={k} onClick={()=>setIT(k)} style={{flex:1,padding:"9px 4px",borderRadius:11,border:`1.5px solid ${incomeType===k?r.color:T.border}`,background:incomeType===k?r.color+"18":T.card,color:incomeType===k?envTextColor(r.color):T.sub,fontSize:11,fontWeight:700,cursor:"pointer"}}><span style={{display:"inline-flex",alignItems:"center",gap:5}}><Glyph v={r.icon} size={14}/>{r.label}</span></button>
                   ))}
                 </div>
@@ -3581,12 +3625,25 @@ export default function App() {
               <>
                 {/* ── Existing income types ── */}
                 <div style={{fontSize:11,color:T.sub,fontWeight:700,letterSpacing:1.5,marginBottom:6}}>TYPES DE REVENUS</div>
-                <div style={{fontSize:12,color:T.sub,marginBottom:12}}>Modifie, ajoute ou supprime un type. Total répartition = 100%.</div>
-                {Object.entries(incomeRules).map(([k,r])=>(
-                  <IRRow key={k} k={k} r={r} incomeRules={incomeRules} setIR={setIR}
+                <div style={{fontSize:12,color:T.sub,marginBottom:12}}>Touche le nom ou l'icône pour les changer. Glisse une ligne : archiver (terminé) ou supprimer. Total répartition = 100%.</div>
+                {Object.entries(incomeRules).filter(([,r])=>!r.archived).map(([k,r])=>(
+                  <IRRow key={k} k={k} r={r} incomeRules={incomeRules} setIR={setIR} onDeleteRule={deleteIncomeRule}
                     editingIR={editingIR} setEIR={setEIR} editingIRLabel={editingIRLabel} setEIRL={setEIRL}
                     envelopes={envelopes}/>
                 ))}
+                {Object.values(incomeRules).some(r=>r.archived)&&(
+                  <>
+                    <button onClick={()=>setShowArchived(v=>!v)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",background:"none",border:"none",borderTop:`1px solid ${T.border}`,padding:"12px 0",marginBottom:8,cursor:"pointer"}}>
+                      <span style={{fontSize:11,fontWeight:700,letterSpacing:1.5,color:T.sub}}>TYPES TERMINÉS ({Object.values(incomeRules).filter(r=>r.archived).length})</span>
+                      <span style={{fontSize:12,color:T.sub}}>{showArchived?"Masquer":"Afficher"}</span>
+                    </button>
+                    {showArchived&&Object.entries(incomeRules).filter(([,r])=>r.archived).map(([k,r])=>(
+                      <IRRow key={k} k={k} r={r} incomeRules={incomeRules} setIR={setIR} onDeleteRule={deleteIncomeRule}
+                        editingIR={editingIR} setEIR={setEIR} editingIRLabel={editingIRLabel} setEIRL={setEIRL}
+                        envelopes={envelopes}/>
+                    ))}
+                  </>
+                )}
 
                 {/* ── Add new income type ── */}
                 <div style={{background:T.card,borderRadius:14,padding:"14px 16px",border:`1px solid ${T.border}`,marginTop:8}}>
